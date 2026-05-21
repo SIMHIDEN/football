@@ -194,19 +194,43 @@ main{padding:18px;max-width:1400px;margin:0 auto}
 
 .match-pitch{
   background:repeating-linear-gradient(0deg,var(--grass) 0 36px,var(--grass-dk) 36px 72px);
-  border:4px solid var(--cream);border-radius:18px;padding:24px;min-height:320px;
-  position:relative;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;
+  border:4px solid var(--cream);border-radius:18px;padding:28px 16px 38px;min-height:420px;
+  position:relative;display:grid;grid-template-rows:repeat(4,1fr);gap:14px;
 }
-.match-row{display:flex;justify-content:space-evenly;align-items:center}
+.match-row{display:flex;justify-content:space-evenly;align-items:center;gap:8px}
 .pdot{
   width:54px;height:54px;border-radius:50%;border:3px solid var(--ink);
   background:var(--cream);box-shadow:2px 2px 0 var(--ink);
   display:flex;align-items:center;justify-content:center;
   font-family:'Bangers',cursive;font-size:11px;text-align:center;line-height:1;
-  padding:2px;overflow:hidden;cursor:pointer;
+  padding:2px;overflow:hidden;cursor:pointer;position:relative;
 }
 .pdot.empty{background:#666;color:#fff;border-style:dashed}
 .pdot.injured{background:#888;color:var(--cream)}
+.pdot.compat{box-shadow:0 0 0 4px var(--green-lt),2px 2px 0 var(--ink);background:#dff0d8}
+.pdot.incompat{box-shadow:0 0 0 4px var(--red),2px 2px 0 var(--ink);background:#fbe1e1;opacity:.8}
+.pdot-slotlabel{font-family:'Bangers',cursive;font-size:9px;letter-spacing:0;color:var(--purple);position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);background:var(--cream);border:1.5px solid var(--ink);padding:0 4px;border-radius:4px}
+
+/* FM-style player tile (squad screen) */
+.ptile{
+  width:92px;min-height:108px;border-radius:10px;border:3px solid var(--ink);
+  background:var(--cream);box-shadow:2px 2px 0 var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:4px 4px 6px;cursor:pointer;position:relative;
+  font-family:'Bangers',cursive;letter-spacing:.5px;
+  transition:transform .12s;
+}
+.ptile:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.ptile.empty{background:#5a5a5a;color:#fff;border-style:dashed;justify-content:center;font-size:14px}
+.ptile.injured{filter:grayscale(.75);border-color:var(--red);border-style:dashed}
+.ptile.compat{box-shadow:0 0 0 4px var(--green-lt),2px 2px 0 var(--ink)}
+.ptile.incompat{box-shadow:0 0 0 4px var(--red),2px 2px 0 var(--ink);opacity:.85}
+.ptile.highlight{box-shadow:0 0 0 4px var(--gold),2px 2px 0 var(--ink);background:#fff4c2}
+.ptile .face{width:44px;height:44px;border-width:2px;box-shadow:1px 1px 0 var(--ink)}
+.ptile .ptile-name{font-size:12px;line-height:1.05;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptile .ptile-pos{font-size:10px;padding:1px 6px;border-radius:5px;border:1.5px solid var(--ink);letter-spacing:1px}
+.ptile .ptile-stat{font-family:'Fredoka One',sans-serif;font-size:13px;color:var(--red);line-height:1}
+.ptile .ptile-slotlabel{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--cream);background:var(--purple);border:1.5px solid var(--ink);padding:1px 5px;border-radius:5px;letter-spacing:1px}
 
 .ticker{font-family:'Special Elite',monospace;background:#fff;border:3px solid var(--ink);
   border-radius:10px;padding:10px;max-height:280px;overflow-y:auto;font-size:14px}
@@ -350,21 +374,25 @@ main{padding:18px;max-width:1400px;margin:0 auto}
 
   <section id="screen-squad" class="screen">
     <div class="h1">SQUAD</div>
-    <div class="split">
-      <div class="panel">
-        <div class="panel-title">FORMATION</div>
-        <div class="formation-selector" id="formSel"></div>
-        <div class="match-pitch" id="formPitch"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-title">PLAYER POOL</div>
-        <p class="muted">Click a player, then click a pitch slot to assign. Click a slot first to clear it.</p>
-        <div id="benchHint" class="muted" style="margin-top:6px"></div>
+    <div class="panel">
+      <div class="panel-title">TACTICS</div>
+      <div class="formation-selector" id="formSel"></div>
+      <div class="match-pitch" id="formPitch"></div>
+      <div id="benchHint" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">STARTING XI</div>
+      <div style="overflow-x:auto">
+        <table class="lt-table" id="xiTable">
+          <thead><tr><th>SLOT</th><th>POS</th><th>NAME</th><th>AGE</th><th>KCK</th><th>SPD</th><th>CTL</th><th>DEF</th><th>STATUS</th></tr></thead>
+          <tbody id="xiBody"></tbody>
+        </table>
       </div>
     </div>
     <div class="panel">
-      <div class="panel-title">ROSTER</div>
-      <div class="player-grid" id="squadGrid"></div>
+      <div class="panel-title">BENCH &amp; SUBSTITUTES</div>
+      <p class="muted">Click a bench player, then click a pitch slot to swap them in. Click a pitch slot first to clear it.</p>
+      <div class="player-grid" id="benchGrid"></div>
     </div>
   </section>
 
@@ -411,7 +439,7 @@ main{padding:18px;max-width:1400px;margin:0 auto}
 
   <section id="screen-news" class="screen">
     <div class="h1">NEWS</div>
-    <p class="muted" style="margin-bottom:10px">Only scouted players make headlines. Open a player profile and toggle SCOUT to unlock more stories.</p>
+    <p class="muted" style="margin-bottom:10px">Headlines from your squad, recent signings, and academy intake.</p>
     <div class="news-list" id="newsList"></div>
   </section>
 
@@ -455,6 +483,21 @@ main{padding:18px;max-width:1400px;margin:0 auto}
     <div style="margin-top:14px"><button class="btn sm" id="btnBackSquad">← BACK</button></div>
   </section>
 
+  <section id="screen-season" class="screen">
+    <div class="h1">SEASON OVER</div>
+    <div class="panel">
+      <div class="panel-title">FINAL STANDINGS</div>
+      <table class="lt-table">
+        <thead><tr><th>#</th><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th></tr></thead>
+        <tbody id="seasonBody"></tbody>
+      </table>
+      <div id="seasonResult" style="margin-top:14px"></div>
+      <div style="margin-top:14px">
+        <button class="btn red" id="btnNextSeason">START NEXT SEASON</button>
+      </div>
+    </div>
+  </section>
+
   <section id="screen-tests" class="screen">
     <div class="h1">FEATURE TESTS</div>
     <div class="panel">
@@ -486,6 +529,7 @@ const CLUBS = [
   ["Foxglen United",58], ["Marwood Rovers",57], ["Lakeshore FC",55]
 ];
 const USER_CLUB_ID = 1;
+const MAX_WEEKS = 22; // 12-team double round-robin
 
 const NAMES = {
   gb:{first:["Harry","George","Jack","Oliver","Charlie","Alfie","Reggie","Tommy","Freddie","Theo","Archie","Leo","Finn","Liam","Owen","Riley","Bobby","Stanley","Ronnie","Jude"],
@@ -520,6 +564,18 @@ const NAT_LABEL = {gb:"English",de:"German",es:"Spanish",it:"Italian",fr:"French
 const NICKNAMES = ["Tank","Spider","Rocket","Spark","Pony","Bullet","Owl","Slick","Fox","Boomer","Snake","Maverick","Phantom","Wolf","Hawk","Tiger","Wizard","Diesel","Rascal","Cyclone"];
 
 const TRAITS = ["Model Pro","Hothead","Showboat","Workhorse","Quiet Genius","Wonder Kid","Veteran","Loudmouth","Injury Prone","One Club Player"];
+const TRAIT_DESC = {
+  "Model Pro":"Calm, disciplined, settles in fast at new clubs. Bonus to morale recovery.",
+  "Hothead":"Plays with fury — high aggression, easily provoked. Yellow/red card magnet.",
+  "Showboat":"Flair-first, plays for the highlight reel. Sometimes spectacular, often inefficient.",
+  "Workhorse":"Tireless engine — rarely tires, never hides.",
+  "Quiet Genius":"Reads the game brilliantly. Immune to pressure on transfers.",
+  "Wonder Kid":"Massive ceiling — young, raw, will grow into a star.",
+  "Veteran":"Lost a yard of pace but reads the game. Mentors young teammates. Pressure-immune.",
+  "Loudmouth":"Vocal in the dressing room — clashes with Hotheads.",
+  "Injury Prone":"Glass bones. Double injury risk every match.",
+  "One Club Player":"Loyal — wages low, but harder to sell on."
+};
 
 const POSITIONS = ["GK","DEF","MID","FWD"];
 const SUBPOS = {GK:["GK"], DEF:["CB","CB","LB","RB"], MID:["CDM","CM","CAM","LW","RW"], FWD:["ST","CF"]};
@@ -620,7 +676,9 @@ CREATE TABLE IF NOT EXISTS academy(
   styles TEXT, potential INTEGER, club_interest INTEGER,
   is_signed INTEGER DEFAULT 0,
   injury_prone INTEGER DEFAULT 0,
-  portrait_seed INTEGER
+  portrait_seed INTEGER,
+  is_scouted INTEGER DEFAULT 0,
+  scout_weeks INTEGER DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS transfers_pool(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -631,7 +689,9 @@ CREATE TABLE IF NOT EXISTS transfers_pool(
   flair INTEGER, leadership INTEGER, consistency INTEGER,
   injury_risk INTEGER, potential INTEGER,
   asking_price REAL, club_reputation INTEGER,
-  portrait_seed INTEGER, sold INTEGER DEFAULT 0
+  portrait_seed INTEGER, sold INTEGER DEFAULT 0,
+  is_scouted INTEGER DEFAULT 0,
+  scout_weeks INTEGER DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS finances(
   id INTEGER PRIMARY KEY,
@@ -645,12 +705,22 @@ async function initSql(){
   SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}` });
   const saved = localStorage.getItem('frbDb');
   if(saved){
-    try{ db = new SQL.Database(Uint8Array.from(atob(saved), c=>c.charCodeAt(0))); return true; }
+    try{ db = new SQL.Database(Uint8Array.from(atob(saved), c=>c.charCodeAt(0))); migrateSchema(); return true; }
     catch(e){ console.warn('load failed, fresh DB',e); }
   }
   db = new SQL.Database();
   db.run(SCHEMA);
   return false;
+}
+function migrateSchema(){
+  // Best-effort ALTERs for older saves; ignore "duplicate column" errors.
+  const alters = [
+    "ALTER TABLE academy ADD COLUMN is_scouted INTEGER DEFAULT 0",
+    "ALTER TABLE academy ADD COLUMN scout_weeks INTEGER DEFAULT 0",
+    "ALTER TABLE transfers_pool ADD COLUMN is_scouted INTEGER DEFAULT 0",
+    "ALTER TABLE transfers_pool ADD COLUMN scout_weeks INTEGER DEFAULT 0"
+  ];
+  for(const s of alters){ try{ db.run(s); } catch(e){ /* column already exists */ } }
 }
 function saveDb(){
   if(!db) return;
@@ -743,12 +813,6 @@ function basePlayer(opts){
     sibling_id: null
   }, stats, hid);
 }
-function archetype_PabloEquivalent(){
-  return basePlayer({ name:"Pablo Sandoval", nickname:"The Kid", position:"FWD",
-    age:15, stats:{kck:10,spd:10,ctl:10,def:10},
-    hidden:{stamina:99,aggression:50,composure:99,flair:99,leadership:90,consistency:99,injury_risk:10,potential:99},
-    trait:"Quiet Genius"});
-}
 function archetype_PeteWheeler(){
   return basePlayer({ name:"Pete Wheeler", nickname:"Lightning", position:"FWD",
     stats:{kck:5,spd:10,ctl:5,def:4}, trait:"Showboat",
@@ -807,7 +871,7 @@ function archetype_TwinB(){
 
 function generateDraftPool(){
   const archetypes = [
-    archetype_PabloEquivalent(), archetype_PeteWheeler(), archetype_Kenny(),
+    archetype_PeteWheeler(), archetype_Kenny(),
     archetype_Angela(), archetype_Achmed(), archetype_Ernie(),
     archetype_Mikey(), archetype_Veteran(), archetype_Wonder(),
     archetype_Hothead(), archetype_TwinA(), archetype_TwinB()
@@ -935,7 +999,7 @@ function autoPick(){
 function confirmDraft(){
   if(SELECTED.size<11) return;
   const ids = [...SELECTED];
-  for(const id of ids) run("UPDATE players SET is_drafted=1 WHERE id=?",[id]);
+  for(const id of ids) run("UPDATE players SET is_drafted=1, is_scouted=1, scout_progress=100 WHERE id=?",[id]);
   run("DELETE FROM players WHERE is_drafted=0");
   postDraftSetup();
   autoFillFormation('4-4-2');
@@ -1073,14 +1137,6 @@ function playerCardEl(p, opts){
   foot.appendChild(moraleBar(p.morale||70));
   foot.appendChild(formDots(p.form));
   card.appendChild(foot);
-  if(p.is_scouted){
-    const sl = document.createElement('div'); sl.className='scout-line'; sl.style.marginTop='6px';
-    sl.appendChild(document.createTextNode('SCOUTED'));
-    const bar=document.createElement('div'); bar.className='scout-bar';
-    const fill=document.createElement('i'); fill.style.width=(p.scout_progress||0)+'%';
-    bar.appendChild(fill); sl.appendChild(bar);
-    card.appendChild(sl);
-  }
   if(opts.onClick){
     card.addEventListener('click', e=>{ e.stopPropagation(); opts.onClick(p); });
   } else {
@@ -1158,13 +1214,27 @@ const PRESS = [
   ]}
 ];
 function renderPressConference(){
-  const idx = (parseInt(gameVar('week')||'1',10)-1)%PRESS.length;
+  const week = parseInt(gameVar('week')||'1',10);
+  const answeredWeek = parseInt(gameVar('press_answered_week')||'0',10);
+  const idx = (week-1)%PRESS.length;
   const item = PRESS[idx];
   document.getElementById('pressQuestion').textContent = item.q;
   const wrap = document.getElementById('pressAnswers'); wrap.innerHTML='';
+  if(answeredWeek===week){
+    const note = document.createElement('div');
+    note.className='muted';
+    note.textContent='✓ You\'ve already addressed the press this week. Next presser after match day.';
+    wrap.appendChild(note);
+    return;
+  }
   for(const a of item.a){
     const b = document.createElement('button'); b.className='btn sm green'; b.textContent=a.t;
-    b.onclick=()=>{ a.e(); saveDb(); renderDashboard(); };
+    b.onclick=()=>{
+      a.e();
+      gameVar('press_answered_week', String(week));
+      saveDb();
+      renderDashboard();
+    };
     wrap.appendChild(b);
   }
 }
@@ -1186,40 +1256,107 @@ function renderSquad(){
     b.onclick = ()=>{ autoFillFormation(k); saveDb(); renderSquad(); };
     sel.appendChild(b);
   }
-  // pitch
+  // pitch — FM-style tiles
   const pitch = document.getElementById('formPitch'); pitch.innerHTML='';
   const formation = FORMATIONS[formKey];
+  let selPos = null;
+  if(SELECTED_PLAYER){
+    const sp = qOne("SELECT position FROM players WHERE id=?",[SELECTED_PLAYER]);
+    if(sp) selPos = sp.position;
+  }
+  const xiSlotMap = {}; // slot -> player object
   for(const row of formation.rows){
     const r = document.createElement('div'); r.className='match-row';
     for(const slot of row){
       const sl = qOne("SELECT player_id FROM formation WHERE slot=?",[slot]);
-      const dot = document.createElement('div'); dot.className='pdot';
-      if(!sl || !sl.player_id){ dot.classList.add('empty'); dot.textContent=slot; }
-      else {
-        const p = qOne("SELECT name,injury_weeks,portrait_seed FROM players WHERE id=?",[sl.player_id]);
-        if(!p){ dot.classList.add('empty'); dot.textContent=slot; }
-        else {
-          if(p.injury_weeks>0) dot.classList.add('injured');
-          dot.title = p.name+' ('+slot+')';
-          dot.textContent = lastName(p.name);
+      const tile = document.createElement('div'); tile.className='ptile';
+      // slot label (always visible)
+      const sLbl = document.createElement('span'); sLbl.className='ptile-slotlabel'; sLbl.textContent=slot;
+      tile.appendChild(sLbl);
+      if(!sl || !sl.player_id){
+        tile.classList.add('empty');
+        const tx = document.createElement('div'); tx.textContent='EMPTY'; tile.appendChild(tx);
+        const sub = document.createElement('div'); sub.style.fontSize='10px'; sub.textContent=SLOT_POS[slot];
+        tile.appendChild(sub);
+      } else {
+        const p = qOne("SELECT * FROM players WHERE id=?",[sl.player_id]);
+        if(!p){
+          tile.classList.add('empty');
+          tile.appendChild(document.createTextNode('EMPTY'));
+        } else {
+          xiSlotMap[slot] = p;
+          if(p.injury_weeks>0) tile.classList.add('injured');
+          if(SELECTED_PLAYER===p.id) tile.classList.add('highlight');
+          // face
+          tile.appendChild(faceImg(p.portrait_seed));
+          // last name
+          const nm = document.createElement('div'); nm.className='ptile-name'; nm.textContent=lastName(p.name);
+          tile.appendChild(nm);
+          // position badge
+          const pb = document.createElement('div'); pb.className='ptile-pos pos-'+p.position;
+          pb.textContent = p.subposition||p.position;
+          tile.appendChild(pb);
+          // average stat (FM-style overall)
+          const ovr = Math.round((p.kck+p.spd+p.ctl+p.def)/4 * 10) / 10;
+          const st = document.createElement('div'); st.className='ptile-stat'; st.textContent='★ '+ovr;
+          tile.appendChild(st);
+          tile.title = p.name+' — '+(p.subposition||p.position)+' • slot type '+SLOT_POS[slot]+(p.injury_weeks>0?' • INJURED '+p.injury_weeks+'w':'');
         }
       }
-      dot.addEventListener('click', ()=>onSlotClick(slot));
-      r.appendChild(dot);
+      // compatibility highlighting when player selected
+      if(selPos){
+        if(SLOT_POS[slot]===selPos) tile.classList.add('compat');
+        else tile.classList.add('incompat');
+      }
+      tile.addEventListener('click', e=>{ e.stopPropagation(); onSlotClick(slot); });
+      r.appendChild(tile);
     }
     pitch.appendChild(r);
   }
-  // roster
-  const grid = document.getElementById('squadGrid'); grid.innerHTML='';
-  const roster = q("SELECT * FROM players WHERE is_drafted=1 ORDER BY position,id");
-  for(const p of roster){
-    const card = playerCardEl(p, {compact:false, onClick:()=>onRosterClick(p)});
+
+  // STARTING XI table
+  const xiBody = document.getElementById('xiBody'); xiBody.innerHTML='';
+  const orderedSlots = [];
+  for(const row of formation.rows) for(const s of row) orderedSlots.push(s);
+  for(const slot of orderedSlots){
+    const p = xiSlotMap[slot];
+    const tr = document.createElement('tr');
+    if(!p){
+      tr.innerHTML = `<td><b>${slot}</b></td><td>${SLOT_POS[slot]}</td><td class="muted">— EMPTY —</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="muted">Open slot</td>`;
+    } else {
+      const status = p.injury_weeks>0 ? `<span style="color:var(--red)">INJ ${p.injury_weeks}w</span>`
+                   : p.hot_cold==='hot' ? '<span style="color:var(--red)">HOT</span>'
+                   : p.hot_cold==='cold' ? '<span style="color:var(--blue)">COLD</span>'
+                   : p.hot_cold==='birthday' ? '<span style="color:var(--purple)">BDAY</span>'
+                   : 'OK';
+      const posMatch = p.position===SLOT_POS[slot] ? '' : ' <span style="color:var(--red)" title="Out of position">⚠</span>';
+      tr.innerHTML = `<td><b>${slot}</b></td><td>${p.position}${posMatch}</td><td>${p.name}</td><td>${p.age}</td><td>${p.kck}</td><td>${p.spd}</td><td>${p.ctl}</td><td>${p.def}</td><td>${status}</td>`;
+      tr.style.cursor='pointer';
+      tr.onclick = ()=>openProfile(p.id);
+    }
+    xiBody.appendChild(tr);
+  }
+
+  // BENCH — drafted players NOT in XI
+  const xiIds = Object.values(xiSlotMap).map(p=>p.id);
+  const benchSql = xiIds.length
+    ? `SELECT * FROM players WHERE is_drafted=1 AND id NOT IN (${xiIds.join(',')}) ORDER BY position,id`
+    : `SELECT * FROM players WHERE is_drafted=1 ORDER BY position,id`;
+  const bench = q(benchSql);
+  const grid = document.getElementById('benchGrid'); grid.innerHTML='';
+  if(!bench.length){
+    grid.innerHTML='<div class="muted">No bench players — every drafted player is in the XI.</div>';
+  }
+  for(const p of bench){
+    const card = playerCardEl(p, {compact:true, onClick:()=>onRosterClick(p)});
     if(SELECTED_PLAYER===p.id) card.classList.add('selected');
     grid.appendChild(card);
   }
-  document.getElementById('benchHint').textContent = SELECTED_PLAYER
-    ? `Selected: ${(qOne("SELECT name FROM players WHERE id=?",[SELECTED_PLAYER])||{}).name||''} — now click a pitch slot.`
-    : 'Tip: click a player card, then click a pitch slot to assign.';
+
+  const sel2 = SELECTED_PLAYER ? qOne("SELECT name,position FROM players WHERE id=?",[SELECTED_PLAYER]) : null;
+  document.getElementById('benchHint').innerHTML = sel2
+    ? `<b>Selected:</b> ${sel2.name} (${sel2.position}) — now click a pitch slot. Green slots are positional matches.`
+    : 'Click a bench player below, then a pitch slot to swap them in.';
 }
 function lastName(n){ const parts=n.split(' '); return parts[parts.length-1]; }
 
@@ -1234,7 +1371,11 @@ function onSlotClick(slot){
     saveDb(); renderSquad(); return;
   }
   const sub = SLOT_POS[slot];
-  const p = qOne("SELECT position FROM players WHERE id=?",[SELECTED_PLAYER]);
+  const p = qOne("SELECT name,position,injury_weeks FROM players WHERE id=?",[SELECTED_PLAYER]);
+  if(p && p.injury_weeks>0){
+    alert(p.name+' is injured ('+p.injury_weeks+'w) — cannot start.');
+    SELECTED_PLAYER=null; renderSquad(); return;
+  }
   if(p && p.position !== sub){
     if(!confirm(`This slot is a ${sub} slot — assign ${p.position} player anyway?`)){ return; }
   }
@@ -1333,10 +1474,11 @@ function playMatch(){
     }
   }
   const myPower = teamPower(xi, mentality, isHome);
-  const oppPowerBase = opp.reputation*0.6 + rint(-8,8);
-  // result: my mean vs opp mean
-  const myMean  = Math.max(0.2, myPower.power/35);
-  const oppMean = Math.max(0.2, oppPowerBase/14);
+  // Normalize: per-player average power → goal mean. Avg stat 6 ≈ 1.2 goals.
+  const myAvg = myPower.power / Math.max(1, xi.length);
+  const myMean  = Math.max(0.3, Math.min(3.5, myAvg / 20 + (rand()-0.5)*0.3));
+  // Opponent: scale by reputation. rep 55 → ~1.0, rep 75 → ~1.6.
+  const oppMean = Math.max(0.3, Math.min(3.5, opp.reputation / 55 + (rand()-0.5)*0.4));
   const homeScore = isHome ? poissonish(myMean)  : poissonish(oppMean);
   const awayScore = isHome ? poissonish(oppMean) : poissonish(myMean);
   const myGoals  = isHome ? homeScore : awayScore;
@@ -1450,6 +1592,8 @@ function playMatch(){
   // tick injuries
   run("UPDATE players SET injury_weeks=MAX(0,injury_weeks-1)");
   run("UPDATE players SET injury_type=NULL WHERE injury_weeks=0");
+  // remove freshly-injured players from formation so they can be replaced
+  run("DELETE FROM formation WHERE player_id IN (SELECT id FROM players WHERE injury_weeks>0)");
   // advance week happens via ADVANCE WEEK button
   saveDb();
   return {
@@ -1560,25 +1704,89 @@ function onKickoff(){
   document.getElementById('resInjuries').textContent = result.injuries.length? ('Injuries: '+result.injuries.join('; ')) : 'No injuries reported.';
   saveDb();
 }
+function tickScouting(){
+  // Complete any scouting that finishes this week, then decrement counters.
+  run("UPDATE academy SET is_scouted=1 WHERE scout_weeks=1 AND is_scouted=0");
+  run("UPDATE academy SET scout_weeks=MAX(0,scout_weeks-1) WHERE scout_weeks>0");
+  run("UPDATE transfers_pool SET is_scouted=1 WHERE scout_weeks=1 AND is_scouted=0");
+  run("UPDATE transfers_pool SET scout_weeks=MAX(0,scout_weeks-1) WHERE scout_weeks>0");
+}
+
 function advanceWeek(){
   const wk = parseInt(gameVar('week')||'1',10);
+  tickScouting();
+  if(wk >= MAX_WEEKS){
+    gameVar('phase','season_end');
+    saveDb();
+    go('season');
+    return;
+  }
   gameVar('week', String(wk+1));
+  saveDb();
+  go('dashboard');
+}
+
+function renderSeasonEnd(){
+  const rows = q("SELECT * FROM league ORDER BY points DESC, (gf-ga) DESC, gf DESC");
+  const body = document.getElementById('seasonBody'); body.innerHTML='';
+  let userPos = 0;
+  rows.forEach((r,i)=>{
+    if(r.is_player) userPos = i+1;
+    const tr = document.createElement('tr');
+    if(r.is_player) tr.className='lt-row-me';
+    else if(i<2) tr.className='lt-row-promo';
+    else if(i>=rows.length-2) tr.className='lt-row-relegation';
+    const cols = [i+1, r.club, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, (r.gf-r.ga), r.points];
+    for(const v of cols){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
+    body.appendChild(tr);
+  });
+  const res = document.getElementById('seasonResult');
+  let msg;
+  if(userPos===1) msg = '<b style="color:var(--gold);font-size:22px;font-family:Bangers,cursive">🏆 CHAMPIONS!</b>';
+  else if(userPos<=2) msg = '<b style="color:#2e7d32;font-size:20px;font-family:Bangers,cursive">PROMOTED!</b>';
+  else if(userPos>=rows.length-1) msg = '<b style="color:var(--red);font-size:20px;font-family:Bangers,cursive">RELEGATED!</b>';
+  else msg = '<b style="font-family:Bangers,cursive">Mid-table finish — '+userPos+'th place.</b>';
+  res.innerHTML = msg;
+}
+
+function startNextSeason(){
+  // reset league rows and weekly state, keep squad + finances
+  run("UPDATE league SET played=0, won=0, drawn=0, lost=0, gf=0, ga=0, points=0, form='-----'");
+  run("UPDATE players SET goals=0, assists=0, apps=0, yellow_cards=0, red_cards=0, form='DDDDD' WHERE is_drafted=1");
+  run("UPDATE players SET age = age + 1 WHERE is_drafted=1");
+  // refresh transfer pool + academy intake
+  run("DELETE FROM transfers_pool");
+  run("DELETE FROM academy WHERE is_signed=0");
+  generateTransferPool();
+  generateAcademy();
+  // bump season
+  const s = parseInt(gameVar('season')||'1',10);
+  gameVar('season', String(s+1));
+  gameVar('week','1');
+  gameVar('phase','playing');
+  gameVar('press_answered_week','0');
+  // delete played matches from previous season
+  run("DELETE FROM matches");
   saveDb();
   go('dashboard');
 }
 
 // ---------- Table ----------
 function renderTable(){
-  const rows = q("SELECT l.*, c.id as club_id FROM league l JOIN clubs c ON c.name=l.club ORDER BY l.points DESC, (l.gf-l.ga) DESC, l.gf DESC");
+  const rows = q("SELECT * FROM league ORDER BY points DESC, (gf-ga) DESC, gf DESC");
   const body = document.getElementById('ltBody'); body.innerHTML='';
+  if(!rows.length){
+    body.innerHTML = '<tr><td colspan="11" class="muted">No league data yet — start a new game.</td></tr>';
+    return;
+  }
   rows.forEach((r,i)=>{
     const tr = document.createElement('tr');
     if(r.is_player===1) tr.className='lt-row-me';
     else if(i<2) tr.className='lt-row-promo';
     else if(i>=rows.length-2) tr.className='lt-row-relegation';
-    const cols = [i+1, r.club, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, (r.gf-r.ga), r.points];
+    const cols = [i+1, r.club||'?', r.played||0, r.won||0, r.drawn||0, r.lost||0, r.gf||0, r.ga||0, ((r.gf||0)-(r.ga||0)), r.points||0];
     for(const v of cols){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
-    const td=document.createElement('td'); td.appendChild(formDots(r.form)); tr.appendChild(td);
+    const td=document.createElement('td'); td.appendChild(formDots(r.form||'-----')); tr.appendChild(td);
     body.appendChild(tr);
   });
 }
@@ -1608,6 +1816,10 @@ function openProfile(id){
   CURRENT_PROFILE = id;
   const p = qOne("SELECT * FROM players WHERE id=?",[id]);
   if(!p) return;
+  // Activate the profile screen
+  for(const el of document.querySelectorAll('.screen')) el.classList.remove('active');
+  document.getElementById('screen-profile').classList.add('active');
+  for(const a of document.querySelectorAll('nav a')) a.classList.remove('active');
   document.getElementById('profName').textContent = (p.nickname? `"${p.nickname}" `:'') + p.name;
   const body = document.getElementById('profBody'); body.innerHTML='';
   // top card
@@ -1619,62 +1831,95 @@ function openProfile(id){
     <div>Age ${p.age} • ${p.nationality} • ${p.trait||''}</div>
     <div class="muted">Apps ${p.apps||0} • Goals ${p.goals||0} • Assists ${p.assists||0} • YC ${p.yellow_cards||0} • RC ${p.red_cards||0}</div>`;
   top.appendChild(info);
-  const btns = document.createElement('div'); btns.style.display='flex'; btns.style.flexDirection='column'; btns.style.gap='6px';
-  const scoutBtn = document.createElement('button'); scoutBtn.className='btn sm '+(p.is_scouted?'purple':'green');
-  scoutBtn.textContent = p.is_scouted? 'UNSCOUT':'SCOUT';
-  scoutBtn.onclick=()=>{ run("UPDATE players SET is_scouted=? WHERE id=?",[p.is_scouted?0:1, p.id]); saveDb(); openProfile(p.id); };
-  btns.appendChild(scoutBtn);
-  top.appendChild(btns);
   body.appendChild(top);
   // stats
   const stp = document.createElement('div'); stp.className='panel';
-  stp.innerHTML = '<div class="panel-title">STATS</div>';
+  stp.innerHTML = '<div class="panel-title">CORE STATS</div>';
   const sg = document.createElement('div'); sg.className='stats';
   sg.appendChild(statRow('KCK',p.kck));
   sg.appendChild(statRow('SPD',p.spd));
   sg.appendChild(statRow('CTL',p.ctl));
   sg.appendChild(statRow('DEF',p.def));
   stp.appendChild(sg);
-  // hidden hints (only if scouted)
-  const hints = [];
-  if(p.is_scouted){
-    if(p.leadership>=80) hints.push('Captain material — high LEADERSHIP.');
-    if(p.composure>=80) hints.push('Ice in the veins — great in big moments.');
-    if(p.composure<=30) hints.push('Goes missing under pressure.');
-    if(p.flair>=80) hints.push('Audacious — pulls off the spectacular.');
-    if(p.aggression>=85) hints.push('Plays with a short fuse — card risk.');
-    if(p.potential>=90 && p.age<=21) hints.push('Sky-high ceiling.');
-    if(p.injury_risk>=70) hints.push('Glass-bones reputation.');
-  } else {
-    hints.push('Scout this player to reveal hidden traits.');
-  }
-  const hp = document.createElement('div'); hp.className='muted'; hp.style.marginTop='10px';
-  hp.innerHTML = hints.map(h=>'• '+h).join('<br>');
-  stp.appendChild(hp);
   body.appendChild(stp);
-  // news (gated)
-  if(p.is_scouted){
-    const np = document.createElement('div'); np.className='panel';
-    np.innerHTML='<div class="panel-title">NEWS</div>';
-    const items = q("SELECT * FROM news WHERE player_id=? ORDER BY id DESC LIMIT 8",[p.id]);
-    if(!items.length) np.innerHTML += '<div class="muted">No headlines yet.</div>';
-    for(const it of items){
-      const d = document.createElement('div'); d.style.borderBottom='1px dashed #aaa'; d.style.padding='6px 0';
-      d.innerHTML = '<b style="font-family:Bangers,cursive">'+it.headline+'</b><br><span class="muted">'+(it.date_text||'')+'</span>';
-      np.appendChild(d);
-    }
-    body.appendChild(np);
+
+  // detailed hidden stats — always visible for squad players
+  const hpan = document.createElement('div'); hpan.className='panel';
+  hpan.innerHTML = '<div class="panel-title">PERSONALITY & HIDDEN</div>';
+  const hidden = [
+    ['STAMINA',p.stamina,'How long they last before fatiguing.'],
+    ['AGGRESSION',p.aggression,'Tackling bite — high = card risk.'],
+    ['COMPOSURE',p.composure,'Calm under pressure.'],
+    ['FLAIR',p.flair,'Risky/creative play.'],
+    ['LEADERSHIP',p.leadership,'Captaincy material.'],
+    ['CONSISTENCY',p.consistency,'How reliable week to week.'],
+    ['INJURY RISK',p.injury_risk,'Likelihood of getting injured.'],
+    ['POTENTIAL',p.potential,'Ceiling at peak.']
+  ];
+  const tbl = document.createElement('div');
+  tbl.style.cssText='display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-family:Special Elite,monospace;font-size:12px';
+  for(const [lbl,val,tip] of hidden){
+    const l = document.createElement('div'); l.innerHTML='<b>'+lbl+'</b>';
+    const bar = document.createElement('div'); bar.style.cssText='height:10px;background:#ddd;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden';
+    const fill = document.createElement('div'); fill.style.cssText='height:100%;background:'+(val>=70?'var(--green-lt)':val>=40?'var(--yellow)':'var(--red)')+';width:'+(val||0)+'%';
+    bar.appendChild(fill);
+    const num = document.createElement('div'); num.textContent=(val||0); num.style.minWidth='30px'; num.style.textAlign='right';
+    l.title = tip; bar.title = tip;
+    tbl.appendChild(l); tbl.appendChild(bar); tbl.appendChild(num);
   }
-  // values (only at full scout)
+  hpan.appendChild(tbl);
+  body.appendChild(hpan);
+
+  // trait description card
+  if(p.trait){
+    const tp = document.createElement('div'); tp.className='panel';
+    tp.innerHTML = '<div class="panel-title">TRAIT — '+p.trait.toUpperCase()+'</div>';
+    const d = document.createElement('div'); d.style.fontSize='14px'; d.style.lineHeight='1.5';
+    d.textContent = TRAIT_DESC[p.trait] || 'No description.';
+    tp.appendChild(d);
+    body.appendChild(tp);
+  }
+
+  // playable positions
+  const pp = document.createElement('div'); pp.className='panel';
+  pp.innerHTML = '<div class="panel-title">POSITIONS</div>';
+  const positions = document.createElement('div');
+  positions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+  // primary
+  const primary = document.createElement('span');
+  primary.className = 'pos-badge pos-'+p.position;
+  primary.textContent = p.position+' (main)';
+  positions.appendChild(primary);
+  // sub-position (more specific)
+  if(p.subposition && p.subposition !== p.position){
+    const sub = document.createElement('span');
+    sub.className = 'pos-badge pos-'+p.position;
+    sub.style.opacity = '0.75';
+    sub.textContent = p.subposition;
+    positions.appendChild(sub);
+  }
+  pp.appendChild(positions);
+  const note = document.createElement('div'); note.className='muted'; note.style.marginTop='8px';
+  note.textContent = 'Playing out of position risks a -2 penalty to each stat.';
+  pp.appendChild(note);
+  body.appendChild(pp);
+  // news
+  const np = document.createElement('div'); np.className='panel';
+  np.innerHTML='<div class="panel-title">NEWS</div>';
+  const items = q("SELECT * FROM news WHERE player_id=? ORDER BY id DESC LIMIT 8",[p.id]);
+  if(!items.length) np.innerHTML += '<div class="muted">No headlines yet.</div>';
+  for(const it of items){
+    const d = document.createElement('div'); d.style.borderBottom='1px dashed #aaa'; d.style.padding='6px 0';
+    d.innerHTML = '<b style="font-family:Bangers,cursive">'+it.headline+'</b><br><span class="muted">'+(it.date_text||'')+'</span>';
+    np.appendChild(d);
+  }
+  body.appendChild(np);
+  // values
   const valp = document.createElement('div'); valp.className='panel';
   valp.innerHTML='<div class="panel-title">VALUATIONS</div>';
   const overall = (p.kck+p.spd+p.ctl+p.def)/4;
   const v1 = Math.round(overall*overall*100000);
-  if(p.is_scouted && p.scout_progress>=50){
-    valp.innerHTML += `<div>Estimated value: <b>£${v1.toLocaleString()}</b></div>`;
-  } else {
-    valp.innerHTML += '<div class="muted">Scout to a higher level to reveal valuations.</div>';
-  }
+  valp.innerHTML += `<div>Estimated value: <b>£${v1.toLocaleString()}</b></div>`;
   body.appendChild(valp);
 }
 
@@ -1682,9 +1927,12 @@ function openProfile(id){
 function renderAcademy(){
   const list = q("SELECT * FROM academy WHERE is_signed=0");
   const grid = document.getElementById('academyGrid'); grid.innerHTML='';
-  if(!list.length){ grid.innerHTML = '<div class="muted">No prospects in the academy this intake.</div>'; }
+  if(!list.length){ grid.innerHTML = '<div class="muted">No prospects in the academy this intake.</div>'; return; }
   for(const a of list){
+    const isScouted = a.is_scouted===1;
+    const scouting = (a.scout_weeks||0) > 0 && !isScouted;
     const styles = JSON.parse(a.styles||'[]');
+
     const card = document.createElement('div'); card.className='pcard';
     const head = document.createElement('div'); head.className='pcard-head';
     head.appendChild(faceImg(a.portrait_seed));
@@ -1693,28 +1941,51 @@ function renderAcademy(){
       <div class="pcard-nick">${a.nationality} • Age ${a.age} • ${a.position}</div>`;
     head.appendChild(info);
     card.appendChild(head);
-    const b = document.createElement('div'); b.className='badges';
-    for(const s of styles) b.appendChild(badge(s.toUpperCase(),'trait'));
-    if(a.injury_prone) b.appendChild(badge('INJURY PRONE','inj'));
-    card.appendChild(b);
-    const meter = document.createElement('div'); meter.className='scout-line'; meter.style.marginTop='8px';
-    meter.appendChild(document.createTextNode('POTENTIAL'));
-    const bar = document.createElement('div'); bar.className='scout-bar';
-    const fl = document.createElement('i'); fl.style.width=a.potential+'%'; fl.style.background='var(--orange)';
-    bar.appendChild(fl); meter.appendChild(bar);
-    card.appendChild(meter);
-    const meter2 = document.createElement('div'); meter2.className='scout-line'; meter2.style.marginTop='4px';
-    meter2.appendChild(document.createTextNode('INTEREST'));
-    const bar2 = document.createElement('div'); bar2.className='scout-bar';
-    const fl2 = document.createElement('i'); fl2.style.width=a.club_interest+'%'; fl2.style.background='var(--red)';
-    bar2.appendChild(fl2); meter2.appendChild(bar2);
-    card.appendChild(meter2);
-    const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='10px';
-    btn.textContent='SIGN PROSPECT';
-    btn.onclick = ()=>signProspect(a.id);
-    card.appendChild(btn);
+
+    if(isScouted){
+      const b = document.createElement('div'); b.className='badges';
+      for(const s of styles) b.appendChild(badge(s.toUpperCase(),'trait'));
+      if(a.injury_prone) b.appendChild(badge('INJURY PRONE','inj'));
+      b.appendChild(badge('SCOUTED ✓','chem'));
+      card.appendChild(b);
+
+      const meter = document.createElement('div'); meter.className='scout-line'; meter.style.marginTop='8px';
+      meter.appendChild(document.createTextNode('POTENTIAL'));
+      const bar = document.createElement('div'); bar.className='scout-bar';
+      const fl = document.createElement('i'); fl.style.width=a.potential+'%'; fl.style.background='var(--orange)';
+      bar.appendChild(fl); meter.appendChild(bar);
+      card.appendChild(meter);
+
+      const meter2 = document.createElement('div'); meter2.className='scout-line'; meter2.style.marginTop='4px';
+      meter2.appendChild(document.createTextNode('INTEREST'));
+      const bar2 = document.createElement('div'); bar2.className='scout-bar';
+      const fl2 = document.createElement('i'); fl2.style.width=a.club_interest+'%'; fl2.style.background='var(--red)';
+      bar2.appendChild(fl2); meter2.appendChild(bar2);
+      card.appendChild(meter2);
+
+      const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='10px';
+      btn.textContent='SIGN PROSPECT';
+      btn.onclick = ()=>signProspect(a.id);
+      card.appendChild(btn);
+    } else if(scouting){
+      const m = document.createElement('div'); m.style.cssText='margin-top:10px;padding:8px;background:var(--blue);border:2px solid var(--ink);border-radius:6px;font-family:Bangers,cursive;letter-spacing:1px;text-align:center';
+      m.innerHTML = `SCOUTING…<br><span style="font-size:13px">${a.scout_weeks} week${a.scout_weeks>1?'s':''} remaining</span>`;
+      card.appendChild(m);
+    } else {
+      const m = document.createElement('div'); m.className='muted'; m.style.marginTop='10px';
+      m.textContent = 'Potential and traits unknown. Scout this prospect to evaluate.';
+      card.appendChild(m);
+      const btn = document.createElement('button'); btn.className='btn sm purple'; btn.style.marginTop='10px';
+      btn.textContent='SCOUT (2 WEEKS)';
+      btn.onclick=()=>startScoutAcademy(a.id);
+      card.appendChild(btn);
+    }
     grid.appendChild(card);
   }
+}
+function startScoutAcademy(id){
+  run("UPDATE academy SET scout_weeks=2 WHERE id=?",[id]);
+  saveDb(); renderAcademy();
 }
 function signProspect(id){
   const a = qOne("SELECT * FROM academy WHERE id=?",[id]);
@@ -1731,7 +2002,7 @@ function signProspect(id){
     trait:'Wonder Kid', portrait_seed:a.portrait_seed
   }, stats, hid));
   const newId = qOne("SELECT last_insert_rowid() AS id").id;
-  run("UPDATE players SET is_drafted=1, source='academy' WHERE id=?",[newId]);
+  run("UPDATE players SET is_drafted=1, source='academy', is_scouted=1, scout_progress=100 WHERE id=?",[newId]);
   run("UPDATE academy SET is_signed=1 WHERE id=?",[id]);
   run("UPDATE finances SET academy_spent=academy_spent+? WHERE id=1",[cost]);
   addNews(newId,'transfer',`${a.name} graduates from the academy.`);
@@ -1740,11 +2011,31 @@ function signProspect(id){
 
 // ---------- Transfers ----------
 let NEG_TARGET = null;
+let NEG_STRIKES = {}; // per-target low-ball strike counter
+
+function ensureFinances(){
+  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  if(!fin){
+    run("INSERT INTO finances(id,wage_budget,wage_used,transfer_budget,transfer_spent,academy_budget,academy_spent) VALUES(1,1200000,0,18000000,0,500000,0)");
+  }
+  return qOne("SELECT * FROM finances WHERE id=1");
+}
+
 function renderTransfers(){
   document.getElementById('negPanel').classList.add('hidden');
+  const fin = ensureFinances();
+  const remaining = (fin.transfer_budget||0) - (fin.transfer_spent||0);
   const list = q("SELECT * FROM transfers_pool WHERE sold=0 ORDER BY asking_price");
+  const walked = q("SELECT name FROM transfers_pool WHERE sold=2");
   const pool = document.getElementById('transferPool'); pool.innerHTML='';
+  // budget banner
+  const banner = document.createElement('div');
+  banner.style.cssText='grid-column:1/-1;background:var(--yellow);border:3px solid var(--ink);border-radius:10px;padding:10px;margin-bottom:8px;font-family:Bangers,cursive;letter-spacing:1px;font-size:18px';
+  banner.innerHTML = `TRANSFER BUDGET: <b style="color:var(--red)">£${remaining.toLocaleString()}</b> remaining of £${(fin.transfer_budget||0).toLocaleString()}`;
+  pool.appendChild(banner);
   for(const t of list){
+    const isScouted = t.is_scouted===1;
+    const scouting = (t.scout_weeks||0) > 0 && !isScouted;
     const card = document.createElement('div'); card.className='pcard compact';
     const head = document.createElement('div'); head.className='pcard-head';
     head.appendChild(faceImg(t.portrait_seed));
@@ -1753,31 +2044,78 @@ function renderTransfers(){
       <div class="pcard-nick">${t.nationality} • ${t.position} • Age ${t.age}</div>`;
     head.appendChild(info);
     card.appendChild(head);
-    const sg = document.createElement('div'); sg.className='stats';
-    sg.appendChild(statRow('KCK',t.kck)); sg.appendChild(statRow('SPD',t.spd));
-    sg.appendChild(statRow('CTL',t.ctl)); sg.appendChild(statRow('DEF',t.def));
-    card.appendChild(sg);
-    const meta = document.createElement('div'); meta.style.marginTop='8px';
-    meta.innerHTML = `<div><b>£${t.asking_price.toLocaleString()}</b></div>
-      <div class="muted">Club rep ${t.club_reputation}${t.club_reputation<60?' — pressure risk':''}</div>`;
-    card.appendChild(meta);
-    const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='8px';
-    btn.textContent='NEGOTIATE';
-    btn.onclick=()=>openNegotiation(t.id);
-    card.appendChild(btn);
+    if(isScouted){
+      const sg = document.createElement('div'); sg.className='stats';
+      sg.appendChild(statRow('KCK',t.kck)); sg.appendChild(statRow('SPD',t.spd));
+      sg.appendChild(statRow('CTL',t.ctl)); sg.appendChild(statRow('DEF',t.def));
+      card.appendChild(sg);
+      const tb = document.createElement('div'); tb.className='badges';
+      if(t.trait) tb.appendChild(badge(t.trait.toUpperCase(),'trait'));
+      tb.appendChild(badge('SCOUTED ✓','chem'));
+      card.appendChild(tb);
+      const meta = document.createElement('div'); meta.style.marginTop='8px';
+      meta.innerHTML = `<div><b>£${t.asking_price.toLocaleString()}</b></div>
+        <div class="muted">Club rep ${t.club_reputation}${t.club_reputation<60?' — pressure risk':''}</div>`;
+      card.appendChild(meta);
+      const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='8px';
+      btn.textContent='NEGOTIATE';
+      btn.onclick=()=>openNegotiation(t.id);
+      card.appendChild(btn);
+    } else if(scouting){
+      const m = document.createElement('div'); m.style.cssText='margin-top:10px;padding:8px;background:var(--blue);border:2px solid var(--ink);border-radius:6px;font-family:Bangers,cursive;letter-spacing:1px;text-align:center';
+      m.innerHTML = `SCOUTING…<br><span style="font-size:13px">${t.scout_weeks} week${t.scout_weeks>1?'s':''} remaining</span>`;
+      card.appendChild(m);
+      const askMeta = document.createElement('div'); askMeta.className='muted'; askMeta.style.marginTop='8px';
+      askMeta.textContent = 'Asking ~£'+Math.round(t.asking_price/100000)*100000+'k (rough)';
+      card.appendChild(askMeta);
+    } else {
+      const m = document.createElement('div'); m.className='muted'; m.style.marginTop='10px';
+      m.textContent = 'Stats unknown. Scout this target to evaluate before bidding.';
+      card.appendChild(m);
+      const btn = document.createElement('button'); btn.className='btn sm purple'; btn.style.marginTop='10px';
+      btn.textContent='SCOUT (2 WEEKS)';
+      btn.onclick=()=>startScoutTransfer(t.id);
+      card.appendChild(btn);
+    }
     pool.appendChild(card);
   }
-  if(!list.length){ pool.innerHTML='<div class="muted">No targets available.</div>'; }
+  if(!list.length){
+    const empty = document.createElement('div');
+    empty.className='muted'; empty.textContent='No targets available.';
+    pool.appendChild(empty);
+  }
+  if(walked.length){
+    const w = document.createElement('div');
+    w.style.cssText='grid-column:1/-1;margin-top:10px;font-family:Special Elite,monospace;font-size:12px;color:var(--red)';
+    w.textContent = 'Clubs that walked away: ' + walked.map(x=>x.name).join(', ');
+    pool.appendChild(w);
+  }
+}
+function startScoutTransfer(id){
+  run("UPDATE transfers_pool SET scout_weeks=2 WHERE id=?",[id]);
+  saveDb(); renderTransfers();
 }
 function openNegotiation(id){
   NEG_TARGET = id;
   const t = qOne("SELECT * FROM transfers_pool WHERE id=?",[id]);
+  if(!t){ return; }
+  if(t.sold===2){
+    alert(t.name+'\'s club has refused to negotiate further.');
+    return;
+  }
+  if(!t.is_scouted){
+    alert('Scout this target before negotiating.');
+    return;
+  }
   const np = document.getElementById('negPanel'); np.classList.remove('hidden');
   const body = document.getElementById('negBody');
-  const fin = qOne("SELECT * FROM finances WHERE id=1");
-  const remaining = fin.transfer_budget - fin.transfer_spent;
+  const fin = ensureFinances();
+  const remaining = (fin.transfer_budget||0) - (fin.transfer_spent||0);
+  const strikes = NEG_STRIKES[id]||0;
+  const angerBar = `<div style="margin-top:8px"><b>CLUB PATIENCE:</b> ${strikes===0?'<span style="color:#2e7d32">CALM</span>':strikes===1?'<span style="color:var(--orange)">ANNOYED</span>':'<span style="color:var(--red)">FURIOUS</span>'}</div>`;
   body.innerHTML = `<div class="h3">${t.name} — ${t.position}</div>
     <div class="muted">Asking £${t.asking_price.toLocaleString()}. You have £${remaining.toLocaleString()} left in budget.</div>
+    ${angerBar}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn sm" data-bid="low">LOW BID (75%)</button>
       <button class="btn sm yellow" data-bid="fair">FAIR BID (100%)</button>
@@ -1791,16 +2129,30 @@ function openNegotiation(id){
 function resolveBid(t, kind){
   const mult = kind==='low'?0.75: kind==='over'?1.2 : 1.0;
   const offer = Math.round(t.asking_price*mult);
-  const fin = qOne("SELECT * FROM finances WHERE id=1");
-  if(offer + fin.transfer_spent > fin.transfer_budget){
+  const fin = ensureFinances();
+  if(offer + (fin.transfer_spent||0) > (fin.transfer_budget||0)){
     document.getElementById('negOutcome').textContent='Bid rejected: not enough transfer budget.';
     return;
   }
+  const strikes = NEG_STRIKES[t.id]||0;
   let accepted;
   if(kind==='over') accepted = true;
-  else if(kind==='fair') accepted = chance(.7);
-  else accepted = chance(.25);
+  else if(kind==='fair') accepted = chance(strikes>=2?.3:.7);
+  else accepted = chance(strikes===0?.18 : .05); // low bids: harder if already strike
   if(!accepted){
+    if(kind==='low'){
+      NEG_STRIKES[t.id] = strikes + 1;
+      if(NEG_STRIKES[t.id] >= 2){
+        // club pulls out permanently
+        run("UPDATE transfers_pool SET sold=2 WHERE id=?",[t.id]);
+        saveDb();
+        document.getElementById('negOutcome').innerHTML = '<b style="color:var(--red)">'+t.name+'\'s club has WALKED AWAY from negotiations. Target lost.</b>';
+        setTimeout(()=>{ renderTransfers(); }, 1500);
+        return;
+      }
+      document.getElementById('negOutcome').innerHTML = '<b style="color:var(--orange)">Low ball rejected!</b> The club is now ANNOYED — one more and they walk.';
+      return;
+    }
     document.getElementById('negOutcome').textContent='Bid rejected. Try a higher offer.';
     return;
   }
@@ -1821,7 +2173,7 @@ function resolveBid(t, kind){
   });
   const newId = qOne("SELECT last_insert_rowid() AS id").id;
   const recoveryWeeks = (t.trait==='Model Pro'?3:5);
-  run("UPDATE players SET is_drafted=1, pressure=?, pressure_weeks=?, morale=? WHERE id=?",[willPressure?1:0, willPressure?recoveryWeeks:0, willPressure&&t.trait==='Hothead'?20:60, newId]);
+  run("UPDATE players SET is_drafted=1, is_scouted=1, scout_progress=100, pressure=?, pressure_weeks=?, morale=? WHERE id=?",[willPressure?1:0, willPressure?recoveryWeeks:0, willPressure&&t.trait==='Hothead'?20:60, newId]);
   run("UPDATE transfers_pool SET sold=1 WHERE id=?",[t.id]);
   run("UPDATE finances SET transfer_spent=transfer_spent+? WHERE id=1",[offer]);
   if(willPressure) addNews(newId,'transfer',`${t.name} struggling to adapt at ${gameVar('club_name')}.`);
@@ -1833,7 +2185,7 @@ function resolveBid(t, kind){
 
 // ---------- Finances ----------
 function renderFinances(){
-  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  const fin = ensureFinances();
   const pieRow = document.getElementById('pieRow'); pieRow.innerHTML='';
   for(const [label,used,budget,color] of [
     ['WAGE', fin.wage_used, fin.wage_budget, 'var(--red)'],
@@ -1881,6 +2233,7 @@ function go(screen){
   else if(screen==='transfers') renderTransfers();
   else if(screen==='finances') renderFinances();
   else if(screen==='tests') renderTests();
+  else if(screen==='season') renderSeasonEnd();
 }
 
 // ---------- Tests ----------
@@ -1961,6 +2314,7 @@ async function runTests(){
   // --- DB basics ---
   assert('DB initialises', ()=>!!db);
   assert('Draft pool: 20 players',()=>q("SELECT COUNT(*) as c FROM players")[0].c===20);
+  assert('Pablo removed from draft',()=>!qOne("SELECT id FROM players WHERE name='Pablo Sandoval'"));
   assert('12 clubs seeded',()=>q("SELECT COUNT(*) as c FROM clubs")[0].c===12);
   assert('League: 12 rows',()=>q("SELECT COUNT(*) as c FROM league")[0].c===12);
   assert('Finances: £18M transfer budget',()=>qOne("SELECT transfer_budget FROM finances WHERE id=1").transfer_budget===18000000);
@@ -1970,7 +2324,6 @@ async function runTests(){
   assert('Game state: phase=draft',()=>gameVar('phase')==='draft');
 
   // --- Archetypes ---
-  assert('Pablo Sandoval in draft',()=>!!qOne("SELECT id FROM players WHERE name='Pablo Sandoval'"));
   assert('Pete Wheeler in draft',()=>!!qOne("SELECT id FROM players WHERE name='Pete Wheeler'"));
   assert('Old Man Krieger (Veteran) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Old Man Krieger'"));
   assert('Ronny Dobbs (twin) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Ronny Dobbs'"));
@@ -2135,6 +2488,7 @@ async function boot(){
     const phase = gameVar('phase');
     if(!phase){ alert('No save found. Click NEW GAME to begin.'); return; }
     if(phase==='draft'){ renderDraft(); go('draft'); }
+    else if(phase==='season_end'){ go('season'); }
     else go('dashboard');
   };
   document.getElementById('btnDraftAuto').onclick = autoPick;
@@ -2144,6 +2498,7 @@ async function boot(){
   document.getElementById('btnBackSquad').onclick = ()=>go('squad');
   document.getElementById('btnRunTests').onclick = handleRunTests;
   document.getElementById('btnResetChecks').onclick = ()=>{ localStorage.removeItem('frbTests'); renderTests(); };
+  document.getElementById('btnNextSeason').onclick = startNextSeason;
 
   // update week label
   const phase = gameVar('phase');
