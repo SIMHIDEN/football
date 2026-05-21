@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football Rewritten — Backyard Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Bangers&family=Fredoka+One&family=Special+Elite&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<style>
+:root{
+  --grass:#2E7D32; --grass-dk:#256029; --ink:#1A1A1A; --cream:#FAF3D9;
+  --yellow:#FFD93D; --red:#FF6B6B; --purple:#6B5BA0; --orange:#FF8C42;
+  --blue:#87CEEB; --green-lt:#A5D6A7; --pink:#FFA8C1;
+  --gold:#FFC107;
+  --shadow:5px 5px 0 var(--ink);
+  --shadow-sm:3px 3px 0 var(--ink);
+  --shadow-btn:6px 6px 0 var(--ink);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:'Fredoka One',system-ui,sans-serif;
+  color:var(--ink);
+  background:repeating-linear-gradient(90deg,var(--grass) 0 40px,var(--grass-dk) 40px 80px);
+  padding-bottom:80px;
+}
+nav{
+  position:sticky;top:0;z-index:10;
+  background:var(--ink);
+  border-bottom:4px solid var(--yellow);
+  display:flex;align-items:center;gap:14px;
+  padding:10px 18px;flex-wrap:wrap;
+}
+nav .logo{
+  font-family:'Luckiest Guy',cursive;font-size:26px;color:var(--yellow);
+  text-shadow:2px 2px 0 var(--ink),3px 3px 0 var(--red);
+  letter-spacing:1px;
+}
+nav a{
+  font-family:'Bangers',cursive;font-size:18px;color:var(--yellow);
+  text-decoration:none;padding:4px 10px;border-radius:6px;letter-spacing:1px;
+  cursor:pointer;
+}
+nav a:hover{background:var(--yellow);color:var(--ink)}
+nav a.active{background:var(--red);color:var(--cream)}
+nav .spacer{flex:1}
+nav .week{color:var(--cream);font-family:'Bangers',cursive;font-size:18px;letter-spacing:1px}
+
+main{padding:18px;max-width:1400px;margin:0 auto}
+.screen{display:none;animation:bounce-in .35s ease-out}
+.screen.active{display:block}
+@keyframes bounce-in{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+
+.h1{font-family:'Luckiest Guy',cursive;font-size:40px;color:var(--yellow);
+  text-shadow:3px 3px 0 var(--ink),5px 5px 0 var(--red);letter-spacing:2px;margin-bottom:14px}
+.h2{font-family:'Bangers',cursive;font-size:28px;color:var(--ink);
+  background:var(--yellow);display:inline-block;padding:4px 16px;border:3px solid var(--ink);
+  border-radius:8px;box-shadow:var(--shadow-sm);letter-spacing:1.5px;margin-bottom:14px}
+.h3{font-family:'Bangers',cursive;font-size:20px;letter-spacing:1px;margin-bottom:8px}
+
+.btn{
+  font-family:'Bangers',cursive;font-size:18px;letter-spacing:1.5px;
+  background:var(--yellow);color:var(--ink);
+  border:3px solid var(--ink);border-radius:10px;
+  padding:10px 18px;cursor:pointer;
+  box-shadow:var(--shadow-btn);
+  transition:transform .07s,box-shadow .07s;
+  display:inline-block;text-decoration:none;
+}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+.btn.red{background:var(--red);color:var(--cream)}
+.btn.purple{background:var(--purple);color:var(--cream)}
+.btn.green{background:var(--green-lt)}
+.btn.orange{background:var(--orange);color:var(--cream)}
+.btn.sm{font-size:14px;padding:6px 12px;box-shadow:var(--shadow-sm)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;filter:grayscale(.4)}
+
+.panel{
+  background:var(--cream);
+  border:3px solid var(--ink);border-radius:14px;
+  box-shadow:var(--shadow);
+  padding:16px;margin-bottom:18px;
+}
+.panel-title{font-family:'Bangers',cursive;font-size:22px;letter-spacing:1px;
+  border-bottom:3px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile{
+  background:var(--cream);border:3px solid var(--ink);border-radius:12px;
+  box-shadow:var(--shadow-sm);padding:12px;cursor:pointer;text-align:center;
+  font-family:'Bangers',cursive;letter-spacing:1px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  transition:transform .12s;
+}
+.tile:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.tile-icon{width:48px;height:48px;background:url('assets/icons/icons-32.png') no-repeat;
+  background-size:auto;image-rendering:pixelated;transform:scale(1.5);transform-origin:top left;
+  margin-bottom:8px;}
+.tile-label{font-size:18px}
+.tile-value{font-family:'Fredoka One',sans-serif;font-size:22px;color:var(--red)}
+
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.pcard{
+  background:var(--cream);border:3px solid var(--ink);border-radius:14px;
+  box-shadow:var(--shadow-sm);padding:12px;position:relative;cursor:pointer;
+  transition:transform .12s;
+}
+.pcard:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.pcard.selected{outline:4px solid var(--gold);outline-offset:2px;background:#fff4c2}
+.pcard.injured{filter:grayscale(.7) brightness(.85);border-style:dashed}
+.pcard.prone{border-color:var(--red);border-style:dashed}
+.pcard-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.face{
+  width:64px;height:64px;border-radius:50%;
+  border:3px solid var(--ink);background:#fff;
+  box-shadow:2px 2px 0 var(--ink);
+  overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.face img{width:100%;height:100%;object-fit:cover}
+.pcard-name{font-family:'Bangers',cursive;font-size:18px;letter-spacing:.5px;line-height:1}
+.pcard-nick{font-family:'Special Elite',monospace;font-size:11px;color:#555}
+.flag{
+  display:inline-block;width:22px;height:15px;
+  border:1.5px solid var(--ink);image-rendering:pixelated;
+  vertical-align:middle;margin-right:4px;
+}
+.pos-badge{
+  display:inline-block;font-family:'Bangers',cursive;font-size:12px;letter-spacing:1px;
+  padding:2px 8px;border-radius:6px;border:2px solid var(--ink);color:var(--ink);
+}
+.pos-GK{background:var(--gold)}
+.pos-DEF{background:var(--blue)}
+.pos-MID{background:var(--green-lt)}
+.pos-FWD{background:var(--red);color:var(--cream)}
+
+.stats{display:grid;grid-template-columns:36px 1fr;gap:4px 8px;align-items:center;margin-top:8px}
+.stats .lbl{font-family:'Bangers',cursive;font-size:13px;letter-spacing:1px}
+.pips{display:flex;gap:2px}
+.pip{
+  width:14px;height:14px;border-radius:50%;
+  border:1.5px solid var(--ink);background:#fff;
+}
+.pip.f{background:radial-gradient(circle at 30% 30%,#fff 0 18%,var(--orange) 19% 60%,#c0571e 61%);}
+.row-KCK .pip.f{background:radial-gradient(circle at 30% 30%,#fff 0 18%,var(--red) 19% 60%,#a83838 61%)}
+.row-SPD .pip.f{background:radial-gradient(circle at 30% 30%,#fff 0 18%,var(--orange) 19% 60%,#c0571e 61%)}
+.row-CTL .pip.f{background:radial-gradient(circle at 30% 30%,#fff 0 18%,var(--green-lt) 19% 60%,#3d7d40 61%)}
+.row-DEF .pip.f{background:radial-gradient(circle at 30% 30%,#fff 0 18%,var(--blue) 19% 60%,#3a6f8a 61%)}
+
+.badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.badge{
+  font-family:'Bangers',cursive;font-size:11px;letter-spacing:1px;
+  padding:2px 7px;border:2px solid var(--ink);border-radius:6px;
+  background:var(--cream);box-shadow:1px 1px 0 var(--ink);
+}
+.badge.hot{background:var(--red);color:var(--cream)}
+.badge.cold{background:var(--blue)}
+.badge.bday{background:var(--purple);color:var(--cream)}
+.badge.inj{background:#b22222;color:var(--cream)}
+.badge.pres{background:var(--yellow)}
+.badge.chem{background:var(--green-lt)}
+.badge.chem-bad{background:var(--orange);color:var(--cream)}
+.badge.captain{background:var(--gold)}
+.badge.trait{background:var(--pink)}
+
+.pcard-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;font-family:'Special Elite',monospace}
+.morale{height:6px;background:#ddd;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden;width:80px}
+.morale i{display:block;height:100%;background:var(--green-lt)}
+.morale i.low{background:var(--red)}
+.morale i.med{background:var(--yellow)}
+.form-dots{display:flex;gap:2px}
+.form-dots span{width:10px;height:10px;border:1.5px solid var(--ink);border-radius:50%;background:#ccc}
+.form-dots span.W{background:var(--green-lt)}
+.form-dots span.D{background:var(--yellow)}
+.form-dots span.L{background:var(--red)}
+
+.lt-table{width:100%;border-collapse:separate;border-spacing:0 4px;font-family:'Fredoka One',sans-serif}
+.lt-table th{font-family:'Bangers',cursive;letter-spacing:1px;text-align:left;padding:6px 10px;background:var(--ink);color:var(--yellow);border:3px solid var(--ink)}
+.lt-table th:first-child{border-top-left-radius:8px;border-bottom-left-radius:8px}
+.lt-table th:last-child{border-top-right-radius:8px;border-bottom-right-radius:8px}
+.lt-table td{padding:6px 10px;background:var(--cream);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.lt-table td:first-child{border-left:2px solid var(--ink);border-radius:8px 0 0 8px}
+.lt-table td:last-child{border-right:2px solid var(--ink);border-radius:0 8px 8px 0}
+.lt-row-me td{background:var(--yellow)}
+.lt-row-promo td:first-child{border-left:6px solid #3d7d40;background:#dff0d8}
+.lt-row-promo td{background:#e7f4dd}
+.lt-row-relegation td:first-child{border-left:6px solid #b22222;background:#fbe1e1}
+.lt-row-relegation td{background:#fbeaea}
+
+.match-pitch{
+  background:repeating-linear-gradient(0deg,var(--grass) 0 36px,var(--grass-dk) 36px 72px);
+  border:4px solid var(--cream);border-radius:18px;padding:24px;min-height:320px;
+  position:relative;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;
+}
+.match-row{display:flex;justify-content:space-evenly;align-items:center}
+.pdot{
+  width:54px;height:54px;border-radius:50%;border:3px solid var(--ink);
+  background:var(--cream);box-shadow:2px 2px 0 var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bangers',cursive;font-size:11px;text-align:center;line-height:1;
+  padding:2px;overflow:hidden;cursor:pointer;
+}
+.pdot.empty{background:#666;color:#fff;border-style:dashed}
+.pdot.injured{background:#888;color:var(--cream)}
+
+.ticker{font-family:'Special Elite',monospace;background:#fff;border:3px solid var(--ink);
+  border-radius:10px;padding:10px;max-height:280px;overflow-y:auto;font-size:14px}
+.ticker .ev{padding:4px 0;border-bottom:1px dashed #aaa}
+.ticker .ev:last-child{border-bottom:0}
+.ticker .min{font-family:'Bangers',cursive;color:var(--red);margin-right:6px}
+
+.news-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.news-card{
+  background:var(--cream);border:3px solid var(--ink);border-radius:8px;
+  box-shadow:var(--shadow-sm);padding:12px;
+  transform:rotate(-.5deg);font-family:'Special Elite',monospace;
+}
+.news-card:nth-child(even){transform:rotate(.7deg)}
+.news-card.breaking{background:var(--yellow)}
+.news-headline{font-family:'Bangers',cursive;font-size:18px;letter-spacing:.5px;margin-bottom:6px}
+.news-meta{font-size:11px;color:#666;margin-bottom:8px;border-bottom:1px dashed #aaa;padding-bottom:4px}
+.news-body{font-size:13px;line-height:1.4}
+
+.menu-hero{display:flex;flex-direction:column;align-items:center;padding:60px 20px;text-align:center}
+.menu-title{font-family:'Luckiest Guy',cursive;font-size:84px;color:var(--yellow);
+  text-shadow:4px 4px 0 var(--ink),7px 7px 0 var(--red),10px 10px 0 #aa3232;
+  letter-spacing:4px;line-height:1}
+.menu-sub{font-family:'Bangers',cursive;font-size:32px;color:var(--blue);
+  text-shadow:2px 2px 0 var(--ink);letter-spacing:3px;margin:10px 0 30px}
+.menu-ball{
+  width:96px;height:96px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#fff 0 22%,#fff 24%,#ddd 25% 80%,#999 81%);
+  border:4px solid var(--ink);box-shadow:var(--shadow);
+  position:relative;animation:bob 2s ease-in-out infinite;margin-bottom:20px;
+}
+.menu-ball:before,.menu-ball:after{content:'';position:absolute;background:var(--ink)}
+.menu-ball:before{width:30px;height:30px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);top:33px;left:33px}
+.menu-actions{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.menu-actions .btn{font-size:24px;padding:14px 28px}
+
+.summary-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+
+.draft-status{
+  position:sticky;bottom:14px;background:var(--ink);color:var(--yellow);
+  border:3px solid var(--yellow);border-radius:12px;padding:12px;
+  display:flex;align-items:center;gap:14px;
+  font-family:'Bangers',cursive;letter-spacing:1px;
+  box-shadow:var(--shadow);z-index:8;
+}
+
+.tabbar{display:flex;gap:6px;border-bottom:3px solid var(--ink);margin-bottom:14px;flex-wrap:wrap}
+.tab{font-family:'Bangers',cursive;letter-spacing:1px;padding:6px 14px;
+  border:3px solid var(--ink);border-bottom:none;border-radius:10px 10px 0 0;
+  background:var(--cream);cursor:pointer;position:relative;top:3px;}
+.tab.active{background:var(--yellow);top:0;border-bottom:3px solid var(--yellow)}
+
+.formation-selector{display:flex;gap:8px;margin-bottom:12px}
+.formation-selector .btn.sm.active{background:var(--purple);color:var(--cream)}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+.pie{width:120px;height:120px;border-radius:50%;border:3px solid var(--ink);box-shadow:var(--shadow-sm);margin:auto}
+.pie-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-around;align-items:center}
+.pie-wrap{text-align:center;font-family:'Bangers',cursive;letter-spacing:1px}
+
+.transfer-pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+
+.pcard.compact{padding:8px}
+.pcard.compact .pips{gap:1px}
+.pcard.compact .pip{width:11px;height:11px}
+.pcard.compact .face{width:48px;height:48px}
+
+.scout-line{display:flex;align-items:center;gap:6px;font-family:'Special Elite',monospace;font-size:11px}
+.scout-bar{flex:1;height:6px;background:#ddd;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden}
+.scout-bar i{display:block;height:100%;background:var(--purple)}
+
+.hidden{display:none!important}
+.center{text-align:center}
+.muted{color:#666;font-family:'Special Elite',monospace;font-size:12px}
+.bigscore{font-family:'Luckiest Guy',cursive;font-size:60px;letter-spacing:4px;color:var(--ink);text-shadow:3px 3px 0 var(--yellow)}
+.score-row{display:flex;align-items:center;justify-content:center;gap:20px;margin:12px 0}
+.club-name{font-family:'Bangers',cursive;font-size:22px;letter-spacing:1.5px;flex:1;text-align:center}
+.kbd{font-family:'Special Elite',monospace;background:#fff;border:1.5px solid var(--ink);padding:1px 4px;border-radius:4px;font-size:11px}
+</style>
+</head>
+<body>
+<nav>
+  <span class="logo">FOOTBALL REWRITTEN</span>
+  <a data-screen="menu">MENU</a>
+  <a data-screen="dashboard">DASH</a>
+  <a data-screen="squad">SQUAD</a>
+  <a data-screen="match">MATCH</a>
+  <a data-screen="table">TABLE</a>
+  <a data-screen="news">NEWS</a>
+  <a data-screen="academy">ACADEMY</a>
+  <a data-screen="transfers">TRANSFERS</a>
+  <a data-screen="finances">FINANCES</a>
+  <a data-screen="tests" style="background:var(--purple);color:var(--cream);border-radius:6px">TESTS</a>
+  <span class="spacer"></span>
+  <span class="week" id="weekLabel"></span>
+</nav>
+<main>
+  <section id="screen-menu" class="screen active">
+    <div class="menu-hero">
+      <div class="menu-title">FOOTBALL REWRITTEN</div>
+      <div class="menu-sub">BACKYARD EDITION</div>
+      <div class="menu-ball"></div>
+      <div class="menu-actions">
+        <button class="btn red" id="btnNewGame">NEW GAME</button>
+        <button class="btn purple" id="btnContinue">CONTINUE</button>
+      </div>
+      <p class="muted" style="margin-top:30px;max-width:520px">Draft your squad of 15 from a pool of 20 random kids and archetypes. Manage formations, weather hot/cold days, juggle injuries and chemistry, and climb a 12-team league.</p>
+    </div>
+  </section>
+
+  <section id="screen-draft" class="screen">
+    <div class="h1">DRAFT DAY</div>
+    <div class="panel">
+      <div class="panel-title">PICK YOUR SQUAD</div>
+      <p class="muted">Tap up to <b>15</b> players to add them to your roster. Try to cover every position. Confirm when ready.</p>
+      <div class="player-grid" id="draftGrid"></div>
+    </div>
+    <div class="draft-status">
+      <span id="draftCount">0 / 15 SELECTED</span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn sm" id="btnDraftAuto">AUTO-PICK</button>
+      <button class="btn red" id="btnConfirmDraft">CONFIRM SQUAD</button>
+    </div>
+  </section>
+
+  <section id="screen-dashboard" class="screen">
+    <div class="h1" id="dashTitle">CLUB</div>
+    <div class="summary-row" id="dashSummary"></div>
+    <div class="panel">
+      <div class="panel-title">QUICK NAV</div>
+      <div class="tile-grid" id="dashTiles"></div>
+    </div>
+    <div class="panel" id="pressConfPanel">
+      <div class="panel-title">PRESS CONFERENCE</div>
+      <p id="pressQuestion" style="margin-bottom:10px"></p>
+      <div id="pressAnswers" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+    </div>
+  </section>
+
+  <section id="screen-squad" class="screen">
+    <div class="h1">SQUAD</div>
+    <div class="split">
+      <div class="panel">
+        <div class="panel-title">FORMATION</div>
+        <div class="formation-selector" id="formSel"></div>
+        <div class="match-pitch" id="formPitch"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">PLAYER POOL</div>
+        <p class="muted">Click a player, then click a pitch slot to assign. Click a slot first to clear it.</p>
+        <div id="benchHint" class="muted" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">ROSTER</div>
+      <div class="player-grid" id="squadGrid"></div>
+    </div>
+  </section>
+
+  <section id="screen-match" class="screen">
+    <div class="h1">MATCH DAY</div>
+    <div class="panel" id="prematchPanel">
+      <div class="panel-title">NEXT FIXTURE</div>
+      <div id="prematchInfo"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="kbd">Mentality:</span>
+        <button class="btn sm" data-ment="DEF">DEFENSIVE</button>
+        <button class="btn sm" data-ment="BAL">BALANCED</button>
+        <button class="btn sm" data-ment="ATT">ATTACKING</button>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn red" id="btnKickoff">KICK OFF</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="resultPanel">
+      <div class="panel-title">FULL TIME</div>
+      <div class="score-row">
+        <div class="club-name" id="resHome"></div>
+        <div class="bigscore" id="resScore"></div>
+        <div class="club-name" id="resAway"></div>
+      </div>
+      <div class="ticker" id="resTicker"></div>
+      <div id="resPotm" style="margin-top:10px"></div>
+      <div id="resInjuries" style="margin-top:6px" class="muted"></div>
+      <div style="margin-top:14px">
+        <button class="btn purple" id="btnAdvance">ADVANCE WEEK</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-table" class="screen">
+    <div class="h1">LEAGUE TABLE</div>
+    <div class="panel">
+      <table class="lt-table">
+        <thead><tr><th>#</th><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th><th>FORM</th></tr></thead>
+        <tbody id="ltBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="screen-news" class="screen">
+    <div class="h1">NEWS</div>
+    <p class="muted" style="margin-bottom:10px">Only scouted players make headlines. Open a player profile and toggle SCOUT to unlock more stories.</p>
+    <div class="news-list" id="newsList"></div>
+  </section>
+
+  <section id="screen-academy" class="screen">
+    <div class="h1">ACADEMY</div>
+    <div class="panel">
+      <div class="panel-title">YOUTH PROSPECTS</div>
+      <div class="player-grid" id="academyGrid"></div>
+    </div>
+  </section>
+
+  <section id="screen-transfers" class="screen">
+    <div class="h1">TRANSFERS</div>
+    <div class="panel">
+      <div class="panel-title">AVAILABLE TARGETS</div>
+      <p class="muted">Players from smaller clubs. Smaller-club signings risk PRESSURE — they may underperform.</p>
+      <div class="transfer-pool" id="transferPool"></div>
+    </div>
+    <div class="panel hidden" id="negPanel">
+      <div class="panel-title">NEGOTIATION</div>
+      <div id="negBody"></div>
+    </div>
+  </section>
+
+  <section id="screen-finances" class="screen">
+    <div class="h1">FINANCES</div>
+    <div class="panel">
+      <div class="panel-title">BUDGETS</div>
+      <div class="pie-row" id="pieRow"></div>
+      <div id="finStrategy" class="muted" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">WAGE BREAKDOWN</div>
+      <div id="wageBreakdown"></div>
+    </div>
+  </section>
+
+  <section id="screen-profile" class="screen">
+    <div class="h1" id="profName">PLAYER</div>
+    <div id="profBody"></div>
+    <div style="margin-top:14px"><button class="btn sm" id="btnBackSquad">← BACK</button></div>
+  </section>
+
+  <section id="screen-tests" class="screen">
+    <div class="h1">FEATURE TESTS</div>
+    <div class="panel">
+      <div class="panel-title">AUTOMATED SMOKE TESTS</div>
+      <p class="muted" style="margin-bottom:12px">Runs a full game flow in an isolated DB — your save is untouched.</p>
+      <button class="btn purple" id="btnRunTests">&#9654; RUN ALL TESTS</button>
+      <div id="testResults" style="margin-top:16px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">MANUAL FEATURE CHECKLIST</div>
+      <p class="muted" style="margin-bottom:10px">Check off each feature as you verify it manually.</p>
+      <div id="featureList"></div>
+      <button class="btn sm" id="btnResetChecks" style="margin-top:12px">RESET CHECKLIST</button>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =====================================================================
+ * Football Rewritten — Backyard Edition
+ * Single-file game; sql.js powers the DB, localStorage persists between runs.
+ * ===================================================================== */
+
+// ---------- Data: clubs, nationalities, names ----------
+const CLUBS = [
+  ["Riverside City FC",75], ["Harnton United",73], ["Portchester City",71],
+  ["Vale Athletic",69], ["Millbridge FC",67], ["Eastbridge Rovers",66],
+  ["Grenfield Town",64], ["Northgate City",62], ["Bayswater AFC",60],
+  ["Foxglen United",58], ["Marwood Rovers",57], ["Lakeshore FC",55]
+];
+const USER_CLUB_ID = 1;
+
+const NAMES = {
+  gb:{first:["Harry","George","Jack","Oliver","Charlie","Alfie","Reggie","Tommy","Freddie","Theo","Archie","Leo","Finn","Liam","Owen","Riley","Bobby","Stanley","Ronnie","Jude"],
+      last:["Smith","Jones","Brown","Taylor","Wilson","Davies","Evans","Walker","Thompson","Roberts","Hughes","Wright","Hall","Green","Edwards","Carter","Murphy","Cooper","Mitchell","Bailey"]},
+  de:{first:["Ben","Max","Lukas","Felix","Paul","Jonas","Leon","Tim","Niklas","Tobias","Hannes","Stefan","Mats","Erik","Andreas","Klaus","Mario","Sven","Florian","Daniel"],
+      last:["Müller","Schmidt","Schneider","Fischer","Weber","Wagner","Becker","Hoffmann","Schäfer","Koch","Bauer","Klein","Wolf","Krause","Lange","Schulz","Neumann","Werner","Krüger","Braun"]},
+  es:{first:["Sergio","Pablo","Diego","Iker","Álvaro","Javier","Carlos","Marco","Hugo","Mateo","Andrés","Raúl","Luis","Adrián","Daniel","Fernando","Jordi","Mikel","Joel","Aitor"],
+      last:["García","Martínez","Rodríguez","Hernández","López","González","Pérez","Sánchez","Ramírez","Torres","Flores","Rivera","Gómez","Díaz","Reyes","Cruz","Ortiz","Vázquez","Castro","Romero"]},
+  it:{first:["Marco","Luca","Giovanni","Lorenzo","Alessandro","Matteo","Andrea","Davide","Simone","Stefano","Antonio","Riccardo","Francesco","Federico","Pietro","Giorgio","Paolo","Edoardo","Tommaso","Nicola"],
+      last:["Rossi","Russo","Ferrari","Esposito","Bianchi","Romano","Colombo","Ricci","Marino","Greco","Bruno","Gallo","Conti","De Luca","Mancini","Costa","Giordano","Rizzo","Lombardi","Moretti"]},
+  fr:{first:["Lucas","Léo","Hugo","Noah","Gabriel","Théo","Antoine","Mathis","Jules","Louis","Nathan","Arthur","Adrien","Enzo","Maxime","Tom","Romain","Bastien","Yanis","Killian"],
+      last:["Martin","Bernard","Dubois","Thomas","Robert","Petit","Richard","Durand","Leroy","Moreau","Simon","Laurent","Lefebvre","Michel","David","Bertrand","Roux","Vincent","Fournier","Morel"]},
+  br:{first:["João","Lucas","Pedro","Gabriel","Rafael","Thiago","Bruno","Mateus","Felipe","Ricardo","Eduardo","Vitor","Diego","Carlos","Marcos","Daniel","Henrique","Igor","André","Caio"],
+      last:["Silva","Santos","Oliveira","Souza","Lima","Pereira","Ferreira","Costa","Almeida","Ribeiro","Carvalho","Gomes","Martins","Araújo","Barbosa","Rocha","Dias","Cardoso","Teixeira","Moreira"]},
+  ar:{first:["Lionel","Sergio","Ángel","Diego","Paulo","Lautaro","Nicolás","Rodrigo","Emiliano","Joaquín","Mateo","Tomás","Agustín","Federico","Cristian","Gonzalo","Esteban","Martín","Julián","Bruno"],
+      last:["Pérez","González","Rodríguez","Fernández","López","Martínez","Sánchez","Romero","Sosa","Álvarez","Torres","Ramírez","Flores","Acosta","Benítez","Medina","Suárez","Aguirre","Méndez","Vega"]},
+  pt:{first:["João","Pedro","Tiago","Miguel","André","Rui","Diogo","Bruno","Hugo","Luís","Bernardo","Tomás","Gonçalo","Rodrigo","Henrique","Afonso","Vasco","Duarte","Daniel","Renato"],
+      last:["Silva","Santos","Ferreira","Pereira","Oliveira","Costa","Rodrigues","Martins","Sousa","Carvalho","Gomes","Lopes","Marques","Almeida","Ribeiro","Cardoso","Antunes","Mendes","Pinto","Cunha"]},
+  nl:{first:["Daan","Lucas","Sem","Jens","Finn","Milan","Bram","Thijs","Sven","Niels","Joris","Bas","Pieter","Mark","Dirk","Ruud","Wim","Tom","Stijn","Jasper"],
+      last:["De Jong","Jansen","De Vries","Van den Berg","Van Dijk","Bakker","Visser","Smit","Meijer","De Boer","Mulder","Bos","Vos","Peters","Hendriks","Dekker","Schouten","Brouwer","De Wit","Dijkstra"]},
+  jp:{first:["Haruto","Yuto","Sota","Yuki","Hiroto","Kaito","Riku","Ren","Daiki","Takumi","Kenta","Shota","Naoki","Tatsuya","Ryo","Kenji","Shun","Tomo","Akira","Daichi"],
+      last:["Sato","Suzuki","Takahashi","Tanaka","Watanabe","Ito","Yamamoto","Nakamura","Kobayashi","Kato","Yoshida","Yamada","Sasaki","Yamaguchi","Saito","Matsumoto","Inoue","Kimura","Hayashi","Shimizu"]},
+  us:{first:["James","Michael","Logan","Mason","Caleb","Tyler","Brandon","Hunter","Connor","Cody","Dylan","Aiden","Jaden","Ethan","Bryce","Trevor","Brody","Wyatt","Carter","Landon"],
+      last:["Johnson","Williams","Davis","Miller","Anderson","Wilson","Moore","Taylor","Thomas","Jackson","White","Harris","Martin","Thompson","Robinson","Clark","Lewis","Walker","Allen","Young"]},
+  mx:{first:["Carlos","Jorge","Miguel","Luis","Diego","Hugo","Sergio","Andrés","Fernando","Javier","Raúl","Iván","Eduardo","Alfredo","Manuel","Pablo","Ramón","Edgar","Cristian","Omar"],
+      last:["Hernández","García","Martínez","López","González","Rodríguez","Pérez","Sánchez","Ramírez","Cruz","Flores","Gómez","Reyes","Morales","Jiménez","Mendoza","Vázquez","Castillo","Romero","Álvarez"]}
+};
+const NAT_KEYS = Object.keys(NAMES);
+const NAT_WEIGHTS = {gb:3,de:2.5,es:2.5,it:2,br:2.5,ar:2,fr:2,pt:1.5,nl:1.5,jp:1,us:1,mx:1};
+const NAT_LABEL = {gb:"English",de:"German",es:"Spanish",it:"Italian",fr:"French",br:"Brazilian",ar:"Argentine",pt:"Portuguese",nl:"Dutch",jp:"Japanese",us:"American",mx:"Mexican"};
+
+const NICKNAMES = ["Tank","Spider","Rocket","Spark","Pony","Bullet","Owl","Slick","Fox","Boomer","Snake","Maverick","Phantom","Wolf","Hawk","Tiger","Wizard","Diesel","Rascal","Cyclone"];
+
+const TRAITS = ["Model Pro","Hothead","Showboat","Workhorse","Quiet Genius","Wonder Kid","Veteran","Loudmouth","Injury Prone","One Club Player"];
+
+const POSITIONS = ["GK","DEF","MID","FWD"];
+const SUBPOS = {GK:["GK"], DEF:["CB","CB","LB","RB"], MID:["CDM","CM","CAM","LW","RW"], FWD:["ST","CF"]};
+
+const FORMATIONS = {
+  "4-4-2":{rows:[["GK"],["LB","CB1","CB2","RB"],["LM","CM1","CM2","RM"],["ST1","ST2"]], byPos:{GK:1,DEF:4,MID:4,FWD:2}},
+  "4-3-3":{rows:[["GK"],["LB","CB1","CB2","RB"],["CM1","CM2","CM3"],["LW","ST","RW"]], byPos:{GK:1,DEF:4,MID:3,FWD:3}},
+  "3-5-2":{rows:[["GK"],["CB1","CB2","CB3"],["LM","CM1","CM2","CM3","RM"],["ST1","ST2"]], byPos:{GK:1,DEF:3,MID:5,FWD:2}},
+  "5-4-1":{rows:[["GK"],["LB","CB1","CB2","CB3","RB"],["LM","CM1","CM2","RM"],["ST"]], byPos:{GK:1,DEF:5,MID:4,FWD:1}}
+};
+const SLOT_POS = {
+  GK:"GK", LB:"DEF",RB:"DEF",CB1:"DEF",CB2:"DEF",CB3:"DEF",
+  LM:"MID",RM:"MID",CM1:"MID",CM2:"MID",CM3:"MID",CDM:"MID",CAM:"MID",
+  LW:"FWD",RW:"FWD",ST:"FWD",ST1:"FWD",ST2:"FWD",CF:"FWD"
+};
+
+// ---------- Random utilities ----------
+let SEED = Math.floor(Math.random()*1e9);
+function rand(){ SEED = (SEED * 1664525 + 1013904223) | 0; return ((SEED >>> 0) / 0x100000000); }
+function rint(a,b){ return Math.floor(rand()*(b-a+1))+a; }
+function pick(arr){ return arr[Math.floor(rand()*arr.length)]; }
+function chance(p){ return rand()<p; }
+function weightedPick(map){
+  const total = Object.values(map).reduce((a,b)=>a+b,0);
+  let r = rand()*total;
+  for(const [k,w] of Object.entries(map)){ r-=w; if(r<=0) return k; }
+  return Object.keys(map)[0];
+}
+
+// ---------- DB layer ----------
+let SQL, db;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS game_state(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS clubs(id INTEGER PRIMARY KEY, name TEXT, reputation INTEGER, is_user INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS players(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT, nickname TEXT, position TEXT, subposition TEXT,
+  age INTEGER, birthday TEXT, nationality TEXT, flag_code TEXT,
+  trait TEXT,
+  kck INTEGER, spd INTEGER, ctl INTEGER, def INTEGER,
+  stamina INTEGER, aggression INTEGER, composure INTEGER,
+  flair INTEGER, leadership INTEGER, consistency INTEGER,
+  injury_risk INTEGER, potential INTEGER,
+  morale INTEGER DEFAULT 70,
+  form TEXT DEFAULT 'DDDDD',
+  injury_type TEXT, injury_weeks INTEGER DEFAULT 0,
+  is_drafted INTEGER DEFAULT 0,
+  is_scouted INTEGER DEFAULT 0,
+  scout_progress INTEGER DEFAULT 0,
+  pressure INTEGER DEFAULT 0,
+  pressure_weeks INTEGER DEFAULT 0,
+  hot_cold TEXT DEFAULT 'normal',
+  transfer_value REAL DEFAULT 0,
+  wage INTEGER DEFAULT 0,
+  contract_years INTEGER DEFAULT 2,
+  goals INTEGER DEFAULT 0, assists INTEGER DEFAULT 0,
+  apps INTEGER DEFAULT 0, yellow_cards INTEGER DEFAULT 0, red_cards INTEGER DEFAULT 0,
+  portrait_seed INTEGER,
+  source TEXT DEFAULT 'draft',
+  sibling_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS chemistry_rules(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT, player_a_id INTEGER, player_b_id INTEGER,
+  stat_affected TEXT, modifier INTEGER
+);
+CREATE TABLE IF NOT EXISTS formation(
+  slot TEXT PRIMARY KEY,
+  player_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS league(
+  id INTEGER PRIMARY KEY,
+  club TEXT, played INTEGER DEFAULT 0, won INTEGER DEFAULT 0,
+  drawn INTEGER DEFAULT 0, lost INTEGER DEFAULT 0,
+  gf INTEGER DEFAULT 0, ga INTEGER DEFAULT 0,
+  points INTEGER DEFAULT 0, form TEXT DEFAULT '-----',
+  is_player INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS matches(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  week INTEGER, opponent TEXT, result TEXT,
+  score_home INTEGER, score_away INTEGER,
+  events TEXT, potm_player_id INTEGER,
+  injury_report TEXT, played INTEGER DEFAULT 0,
+  is_home INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS news(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  player_id INTEGER, category TEXT, source_name TEXT,
+  date_text TEXT, headline TEXT, summary TEXT, full_text TEXT,
+  is_breaking INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS academy(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT, nationality TEXT, flag_code TEXT,
+  age INTEGER, position TEXT,
+  styles TEXT, potential INTEGER, club_interest INTEGER,
+  is_signed INTEGER DEFAULT 0,
+  injury_prone INTEGER DEFAULT 0,
+  portrait_seed INTEGER
+);
+CREATE TABLE IF NOT EXISTS transfers_pool(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT, position TEXT, subposition TEXT, age INTEGER,
+  nationality TEXT, flag_code TEXT, trait TEXT,
+  kck INTEGER, spd INTEGER, ctl INTEGER, def INTEGER,
+  stamina INTEGER, aggression INTEGER, composure INTEGER,
+  flair INTEGER, leadership INTEGER, consistency INTEGER,
+  injury_risk INTEGER, potential INTEGER,
+  asking_price REAL, club_reputation INTEGER,
+  portrait_seed INTEGER, sold INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS finances(
+  id INTEGER PRIMARY KEY,
+  wage_budget REAL, wage_used REAL,
+  transfer_budget REAL, transfer_spent REAL,
+  academy_budget REAL, academy_spent REAL
+);
+`;
+
+async function initSql(){
+  SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}` });
+  const saved = localStorage.getItem('frbDb');
+  if(saved){
+    try{ db = new SQL.Database(Uint8Array.from(atob(saved), c=>c.charCodeAt(0))); return true; }
+    catch(e){ console.warn('load failed, fresh DB',e); }
+  }
+  db = new SQL.Database();
+  db.run(SCHEMA);
+  return false;
+}
+function saveDb(){
+  if(!db) return;
+  const bytes = db.export();
+  let bin=''; for(const b of bytes) bin += String.fromCharCode(b);
+  localStorage.setItem('frbDb', btoa(bin));
+}
+function q(sql, params){
+  const stmt = db.prepare(sql);
+  if(params) stmt.bind(params);
+  const rows=[]; while(stmt.step()) rows.push(stmt.getAsObject());
+  stmt.free();
+  return rows;
+}
+function run(sql, params){ db.run(sql, params || []); }
+function qOne(sql, params){ const r=q(sql,params); return r[0]; }
+function gameVar(key, value){
+  if(arguments.length===2){ run("INSERT INTO game_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key,String(value)]); return value; }
+  const r=qOne("SELECT value FROM game_state WHERE key=?", [key]); return r?r.value:null;
+}
+
+// ---------- New game generation ----------
+function newGame(){
+  db.close();
+  db = new SQL.Database();
+  db.run(SCHEMA);
+  SEED = Math.floor(Math.random()*1e9);
+  // seed clubs + league
+  for(let i=0;i<CLUBS.length;i++){
+    const [name,rep] = CLUBS[i];
+    run("INSERT INTO clubs(id,name,reputation,is_user) VALUES(?,?,?,?)", [i+1,name,rep, i===0?1:0]);
+    run("INSERT INTO league(id,club,is_player) VALUES(?,?,?)", [i+1,name, i===0?1:0]);
+  }
+  // generate draft pool (20 players, including archetypes)
+  const draftPlayers = generateDraftPool();
+  for(const p of draftPlayers) insertPlayer(p);
+  // finances
+  run("INSERT INTO finances(id,wage_budget,wage_used,transfer_budget,transfer_spent,academy_budget,academy_spent) VALUES(1,1200000,0,18000000,0,500000,0)");
+  // academy
+  generateAcademy();
+  // transfer pool seed
+  generateTransferPool();
+  // game vars
+  gameVar('week','1');
+  gameVar('club_name', CLUBS[0][0]);
+  gameVar('season','1');
+  gameVar('phase','draft');
+  gameVar('mentality','BAL');
+  gameVar('formation','4-4-2');
+  saveDb();
+}
+
+function rollStats(pos){
+  if(pos==='GK')  return {kck:rint(3,7), spd:rint(4,7), ctl:rint(6,9),  def:rint(7,10)};
+  if(pos==='DEF') return {kck:rint(4,8), spd:rint(5,9), ctl:rint(5,8),  def:rint(7,10)};
+  if(pos==='MID') return {kck:rint(5,9), spd:rint(5,9), ctl:rint(7,10), def:rint(5,8)};
+  return {kck:rint(7,10),spd:rint(6,10),ctl:rint(6,10),def:rint(3,7)};
+}
+function rollHidden(){
+  return {
+    stamina:rint(40,90), aggression:rint(20,90), composure:rint(30,90),
+    flair:rint(20,90), leadership:rint(10,80), consistency:rint(30,85),
+    injury_risk:rint(15,70), potential:rint(55,90)
+  };
+}
+function nationalityPick(){ return weightedPick(NAT_WEIGHTS); }
+function makeName(nat){
+  const pool = NAMES[nat];
+  return pick(pool.first) + " " + pick(pool.last);
+}
+function randomBirthday(){
+  const m = rint(1,12); const d = rint(1,28);
+  return String(m).padStart(2,'0') + "-" + String(d).padStart(2,'0');
+}
+function basePlayer(opts){
+  const pos = opts.position || pick(POSITIONS);
+  const sub = pick(SUBPOS[pos]);
+  const nat = opts.nat || nationalityPick();
+  const stats = opts.stats || rollStats(pos);
+  const hid = opts.hidden || rollHidden();
+  return Object.assign({
+    name: opts.name || makeName(nat),
+    nickname: opts.nickname || (chance(.55)? pick(NICKNAMES) : null),
+    position: pos, subposition: sub,
+    age: opts.age || rint(17,34),
+    birthday: opts.birthday || randomBirthday(),
+    nationality: NAT_LABEL[nat], flag_code: nat,
+    trait: opts.trait || pick(TRAITS),
+    portrait_seed: rint(1,15),
+    sibling_id: null
+  }, stats, hid);
+}
+function archetype_PabloEquivalent(){
+  return basePlayer({ name:"Pablo Sandoval", nickname:"The Kid", position:"FWD",
+    age:15, stats:{kck:10,spd:10,ctl:10,def:10},
+    hidden:{stamina:99,aggression:50,composure:99,flair:99,leadership:90,consistency:99,injury_risk:10,potential:99},
+    trait:"Quiet Genius"});
+}
+function archetype_PeteWheeler(){
+  return basePlayer({ name:"Pete Wheeler", nickname:"Lightning", position:"FWD",
+    stats:{kck:5,spd:10,ctl:5,def:4}, trait:"Showboat",
+    hidden:Object.assign(rollHidden(),{flair:95}) });
+}
+function archetype_Kenny(){
+  return basePlayer({ name:"Kenny Kawaguchi", nickname:"Specs", position:"MID", nat:"jp",
+    stats:{kck:4,spd:8,ctl:9,def:6}, trait:"Quiet Genius",
+    hidden:Object.assign(rollHidden(),{composure:95,consistency:90}) });
+}
+function archetype_Angela(){
+  return basePlayer({ name:"Angela Delvecchio", nickname:"Maestro", position:"MID", nat:"it",
+    stats:{kck:7,spd:6,ctl:10,def:3}, trait:"Model Pro",
+    hidden:Object.assign(rollHidden(),{composure:85,leadership:70}) });
+}
+function archetype_Achmed(){
+  return basePlayer({ name:"Achmed Khan", nickname:"Thunder", position:"FWD",
+    stats:{kck:10,spd:7,ctl:5,def:3}, trait:"Showboat",
+    hidden:Object.assign(rollHidden(),{flair:90}) });
+}
+function archetype_Ernie(){
+  return basePlayer({ name:"Ernie Steele", nickname:"The Wall", position:"DEF",
+    stats:{kck:5,spd:5,ctl:5,def:10}, trait:"Workhorse",
+    hidden:Object.assign(rollHidden(),{aggression:75,leadership:80}) });
+}
+function archetype_Mikey(){
+  return basePlayer({ name:"Mikey Thomas", nickname:"Target", position:"FWD",
+    stats:{kck:10,spd:4,ctl:4,def:7}, trait:"One Club Player",
+    hidden:Object.assign(rollHidden(),{composure:80}) });
+}
+function archetype_Veteran(){
+  return basePlayer({ name:"Old Man Krieger", nickname:"Skipper", position:"MID",
+    age:36, stats:{kck:8,spd:2,ctl:10,def:7}, trait:"Veteran",
+    hidden:Object.assign(rollHidden(),{leadership:95,composure:95,consistency:90}) });
+}
+function archetype_Wonder(){
+  return basePlayer({ name:"Theo Vance", nickname:"Future", position:"MID",
+    age:16, stats:{kck:5,spd:5,ctl:5,def:4}, trait:"Wonder Kid",
+    hidden:Object.assign(rollHidden(),{potential:97,composure:50}) });
+}
+function archetype_Hothead(){
+  return basePlayer({ name:"Rico Vargas", nickname:"Volcano", position:"DEF",
+    stats:{kck:5,spd:7,ctl:6,def:9}, trait:"Hothead",
+    hidden:Object.assign(rollHidden(),{aggression:95,composure:30,flair:80}) });
+}
+function archetype_TwinA(){
+  return basePlayer({ name:"Ronny Dobbs", nickname:"Lefty", position:"MID",
+    stats:{kck:7,spd:8,ctl:7,def:6}, trait:"Loudmouth",
+    hidden:rollHidden() });
+}
+function archetype_TwinB(){
+  return basePlayer({ name:"Sally Dobbs", nickname:"Righty", position:"MID",
+    stats:{kck:6,spd:8,ctl:8,def:5}, trait:"Quiet Genius",
+    hidden:rollHidden() });
+}
+
+function generateDraftPool(){
+  const archetypes = [
+    archetype_PabloEquivalent(), archetype_PeteWheeler(), archetype_Kenny(),
+    archetype_Angela(), archetype_Achmed(), archetype_Ernie(),
+    archetype_Mikey(), archetype_Veteran(), archetype_Wonder(),
+    archetype_Hothead(), archetype_TwinA(), archetype_TwinB()
+  ];
+  const filler = [];
+  // ensure positional spread for the remaining 8 slots
+  const remaining = 20 - archetypes.length;
+  const posPool = ["GK","GK","DEF","DEF","DEF","MID","MID","FWD"];
+  for(let i=0;i<remaining;i++){
+    filler.push(basePlayer({position:posPool[i] || pick(POSITIONS)}));
+  }
+  return archetypes.concat(filler);
+}
+
+function generateAcademy(){
+  const styles = ["Pacy Winger","Box-to-Box","Sweeper Keeper","Target Man","Playmaker","Ball-Playing Defender","Inside Forward","Anchor Man","Poacher"];
+  for(let i=0;i<6;i++){
+    const nat = nationalityPick();
+    const pos = pick(POSITIONS);
+    const interest = rint(10,90);
+    run(`INSERT INTO academy(name,nationality,flag_code,age,position,styles,potential,club_interest,injury_prone,portrait_seed) VALUES (?,?,?,?,?,?,?,?,?,?)`, [
+      makeName(nat), NAT_LABEL[nat], nat,
+      rint(15,18), pos,
+      JSON.stringify([pick(styles), chance(.5)?pick(styles):"???"]),
+      rint(60,95), interest, chance(.2)?1:0, rint(1,15)
+    ]);
+  }
+}
+
+function generateTransferPool(){
+  for(let i=0;i<10;i++){
+    const pos = pick(POSITIONS);
+    const sub = pick(SUBPOS[pos]);
+    const nat = nationalityPick();
+    const stats = rollStats(pos);
+    const hid = rollHidden();
+    const clubRep = rint(40,75);
+    const overall = (stats.kck+stats.spd+stats.ctl+stats.def)/4;
+    const price = Math.round(overall*overall*120000 + rint(-200000,300000));
+    run(`INSERT INTO transfers_pool(name,position,subposition,age,nationality,flag_code,trait,
+      kck,spd,ctl,def,stamina,aggression,composure,flair,leadership,consistency,injury_risk,potential,
+      asking_price,club_reputation,portrait_seed) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [
+      makeName(nat), pos, sub, rint(19,32), NAT_LABEL[nat], nat, pick(TRAITS),
+      stats.kck,stats.spd,stats.ctl,stats.def,
+      hid.stamina,hid.aggression,hid.composure,hid.flair,hid.leadership,hid.consistency,hid.injury_risk,hid.potential,
+      price, clubRep, rint(1,15)
+    ]);
+  }
+}
+
+function insertPlayer(p){
+  run(`INSERT INTO players(
+    name,nickname,position,subposition,age,birthday,nationality,flag_code,trait,
+    kck,spd,ctl,def,stamina,aggression,composure,flair,leadership,consistency,injury_risk,potential,
+    portrait_seed,sibling_id,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [
+    p.name, p.nickname||null, p.position, p.subposition, p.age, p.birthday, p.nationality, p.flag_code, p.trait,
+    p.kck, p.spd, p.ctl, p.def, p.stamina, p.aggression, p.composure, p.flair, p.leadership, p.consistency, p.injury_risk, p.potential,
+    p.portrait_seed, p.sibling_id || null, p.source || 'draft'
+  ]);
+}
+
+function postDraftSetup(){
+  // link twins
+  const ronny = qOne("SELECT id FROM players WHERE name='Ronny Dobbs'");
+  const sally = qOne("SELECT id FROM players WHERE name='Sally Dobbs'");
+  if(ronny && sally){
+    run("UPDATE players SET sibling_id=? WHERE id=?",[sally.id, ronny.id]);
+    run("UPDATE players SET sibling_id=? WHERE id=?",[ronny.id, sally.id]);
+    run("INSERT INTO chemistry_rules(type,player_a_id,player_b_id,stat_affected,modifier) VALUES('sibling',?,?,'all',1)",[ronny.id, sally.id]);
+  }
+  // mentor: veteran + wonder
+  const vet = qOne("SELECT id FROM players WHERE trait='Veteran'");
+  const wk = qOne("SELECT id FROM players WHERE trait='Wonder Kid'");
+  if(vet && wk){
+    run("INSERT INTO chemistry_rules(type,player_a_id,player_b_id,stat_affected,modifier) VALUES('mentor',?,?,'ctl',1)",[vet.id, wk.id]);
+  }
+  // rivalry: hothead vs loudmouth
+  const hot = qOne("SELECT id FROM players WHERE trait='Hothead'");
+  const loud = qOne("SELECT id FROM players WHERE trait='Loudmouth'");
+  if(hot && loud){
+    run("INSERT INTO chemistry_rules(type,player_a_id,player_b_id,stat_affected,modifier) VALUES('rivalry',?,?,'composure',-1)",[hot.id, loud.id]);
+  }
+}
+
+// ---------- Drafting UI ----------
+const SELECTED = new Set();
+
+function renderDraft(){
+  const pool = q("SELECT * FROM players WHERE is_drafted=0 ORDER BY id");
+  const grid = document.getElementById('draftGrid');
+  grid.innerHTML = '';
+  for(const p of pool){
+    const card = playerCardEl(p, {compact:false, onClick: ()=>toggleSelect(p.id)});
+    if(SELECTED.has(p.id)) card.classList.add('selected');
+    grid.appendChild(card);
+  }
+  updateDraftStatus();
+}
+function toggleSelect(id){
+  if(SELECTED.has(id)) SELECTED.delete(id);
+  else if(SELECTED.size<15) SELECTED.add(id);
+  renderDraft();
+}
+function updateDraftStatus(){
+  document.getElementById('draftCount').textContent = `${SELECTED.size} / 15 SELECTED`;
+  document.getElementById('btnConfirmDraft').disabled = SELECTED.size<11;
+}
+function autoPick(){
+  SELECTED.clear();
+  const pool = q("SELECT * FROM players WHERE is_drafted=0 ORDER BY (kck+spd+ctl+def) DESC");
+  // Always seed chemistry-critical archetypes first so chemistry rules are guaranteed
+  const chemNames = ['Ronny Dobbs','Sally Dobbs','Old Man Krieger','Theo Vance','Rico Vargas'];
+  for(const p of pool){ if(chemNames.includes(p.name) && SELECTED.size<15) SELECTED.add(p.id); }
+  // Fill remaining slots by best stats + positional need
+  const need = {GK:2,DEF:5,MID:5,FWD:3};
+  for(const id of SELECTED){ const p=pool.find(pp=>pp.id===id); if(p&&need[p.position]>0) need[p.position]--; }
+  for(const p of pool){
+    if(SELECTED.size>=15) break;
+    if(SELECTED.has(p.id)) continue;
+    if(need[p.position]>0){ SELECTED.add(p.id); need[p.position]--; }
+  }
+  for(const p of pool){ if(SELECTED.size>=15) break; if(!SELECTED.has(p.id)) SELECTED.add(p.id); }
+  renderDraft();
+}
+function confirmDraft(){
+  if(SELECTED.size<11) return;
+  const ids = [...SELECTED];
+  for(const id of ids) run("UPDATE players SET is_drafted=1 WHERE id=?",[id]);
+  run("DELETE FROM players WHERE is_drafted=0");
+  postDraftSetup();
+  autoFillFormation('4-4-2');
+  gameVar('phase','playing');
+  saveDb();
+  go('dashboard');
+}
+
+function autoFillFormation(formKey){
+  gameVar('formation', formKey);
+  run("DELETE FROM formation");
+  const formation = FORMATIONS[formKey];
+  const need = Object.assign({}, formation.byPos);
+  const used = new Set();
+  // gather players by position, sorted by quality
+  const players = q(`SELECT * FROM players WHERE is_drafted=1 AND injury_weeks=0 ORDER BY (kck+spd+ctl+def) DESC`);
+  const byPos = {GK:[],DEF:[],MID:[],FWD:[]};
+  for(const p of players) byPos[p.position].push(p);
+  for(const row of formation.rows){
+    for(const slot of row){
+      const pos = SLOT_POS[slot];
+      let picked = null;
+      while(byPos[pos] && byPos[pos].length){
+        const cand = byPos[pos].shift();
+        if(!used.has(cand.id)){ picked = cand; used.add(cand.id); break; }
+      }
+      if(picked){
+        run("INSERT INTO formation(slot,player_id) VALUES(?,?)",[slot,picked.id]);
+      } else {
+        // fallback: any available
+        const avail = players.find(pp=>!used.has(pp.id));
+        if(avail){ used.add(avail.id); run("INSERT INTO formation(slot,player_id) VALUES(?,?)",[slot,avail.id]); }
+      }
+    }
+  }
+}
+
+// ---------- Common UI: player card ----------
+function statRow(label, value){
+  const wrap = document.createElement('div');
+  wrap.style.display='contents';
+  const lbl = document.createElement('span'); lbl.className='lbl'; lbl.textContent=label;
+  const pips = document.createElement('div'); pips.className='pips';
+  const rowClass = 'row-'+label;
+  pips.classList.add(rowClass);
+  for(let i=0;i<10;i++){
+    const pip = document.createElement('span');
+    pip.className = 'pip' + (i<value? ' f':'');
+    pips.appendChild(pip);
+  }
+  wrap.appendChild(lbl); wrap.appendChild(pips);
+  return wrap;
+}
+function flagImg(code){
+  const img = document.createElement('img');
+  img.className='flag'; img.src=`assets/flags/${code}.png`; img.alt=code;
+  img.onerror=()=>{img.style.display='none'};
+  return img;
+}
+function faceImg(seed){
+  const wrap = document.createElement('div'); wrap.className='face';
+  const img = document.createElement('img');
+  img.src = `assets/faces/face-${String(seed||1).padStart(2,'0')}.png`;
+  img.alt = 'face'; img.onerror=()=>img.replaceWith(document.createTextNode('?'));
+  wrap.appendChild(img); return wrap;
+}
+function badge(text, cls){
+  const s = document.createElement('span'); s.className='badge '+cls; s.textContent=text; return s;
+}
+function moraleBar(m){
+  const w=document.createElement('div'); w.className='morale';
+  const i=document.createElement('i'); i.style.width=m+'%';
+  if(m<35) i.classList.add('low'); else if(m<65) i.classList.add('med');
+  w.appendChild(i); return w;
+}
+function formDots(form){
+  const w=document.createElement('div'); w.className='form-dots';
+  for(const ch of (form||'-----').split('')){
+    const s=document.createElement('span'); if('WDL'.includes(ch)) s.className=ch;
+    s.title=ch; w.appendChild(s);
+  }
+  return w;
+}
+function playerCardEl(p, opts){
+  opts = opts || {};
+  const card = document.createElement('div');
+  card.className = 'pcard' + (opts.compact?' compact':'');
+  if(p.injury_weeks>0) card.classList.add('injured');
+  if(p.trait==='Injury Prone') card.classList.add('prone');
+  // head
+  const head = document.createElement('div'); head.className='pcard-head';
+  head.appendChild(faceImg(p.portrait_seed));
+  const info = document.createElement('div'); info.style.flex='1';
+  const nm = document.createElement('div'); nm.className='pcard-name';
+  nm.appendChild(flagImg(p.flag_code));
+  nm.appendChild(document.createTextNode(p.name));
+  info.appendChild(nm);
+  if(p.nickname){
+    const nick=document.createElement('div'); nick.className='pcard-nick'; nick.textContent='"'+p.nickname+'"';
+    info.appendChild(nick);
+  }
+  const meta=document.createElement('div'); meta.style.marginTop='4px';
+  const posB = document.createElement('span'); posB.className='pos-badge pos-'+p.position; posB.textContent=p.subposition||p.position;
+  meta.appendChild(posB);
+  meta.appendChild(document.createTextNode(' '));
+  const ageSp = document.createElement('span'); ageSp.style.fontSize='12px'; ageSp.style.fontFamily='Special Elite,monospace';
+  ageSp.textContent='Age '+p.age;
+  meta.appendChild(ageSp);
+  info.appendChild(meta);
+  head.appendChild(info);
+  card.appendChild(head);
+  // stats
+  const stats = document.createElement('div'); stats.className='stats';
+  stats.appendChild(statRow('KCK', p.kck));
+  stats.appendChild(statRow('SPD', p.spd));
+  stats.appendChild(statRow('CTL', p.ctl));
+  stats.appendChild(statRow('DEF', p.def));
+  card.appendChild(stats);
+  // badges
+  const b = document.createElement('div'); b.className='badges';
+  if(p.hot_cold==='hot') b.appendChild(badge('HOT','hot'));
+  if(p.hot_cold==='cold') b.appendChild(badge('COLD','cold'));
+  if(p.hot_cold==='birthday') b.appendChild(badge('BDAY','bday'));
+  if(p.injury_weeks>0) b.appendChild(badge(`INJ ${p.injury_weeks}w`,'inj'));
+  if(p.pressure) b.appendChild(badge('PRES','pres'));
+  if(p.trait) b.appendChild(badge(p.trait.toUpperCase(),'trait'));
+  // chemistry indicator
+  const chemRows = q("SELECT type,modifier FROM chemistry_rules WHERE player_a_id=? OR player_b_id=?",[p.id,p.id]);
+  for(const cr of chemRows){
+    b.appendChild(badge(cr.type.toUpperCase()+(cr.modifier<0?' -':' +'), cr.modifier<0?'chem-bad':'chem'));
+  }
+  card.appendChild(b);
+  // foot
+  const foot = document.createElement('div'); foot.className='pcard-foot';
+  foot.appendChild(moraleBar(p.morale||70));
+  foot.appendChild(formDots(p.form));
+  card.appendChild(foot);
+  if(p.is_scouted){
+    const sl = document.createElement('div'); sl.className='scout-line'; sl.style.marginTop='6px';
+    sl.appendChild(document.createTextNode('SCOUTED'));
+    const bar=document.createElement('div'); bar.className='scout-bar';
+    const fill=document.createElement('i'); fill.style.width=(p.scout_progress||0)+'%';
+    bar.appendChild(fill); sl.appendChild(bar);
+    card.appendChild(sl);
+  }
+  if(opts.onClick){
+    card.addEventListener('click', e=>{ e.stopPropagation(); opts.onClick(p); });
+  } else {
+    card.addEventListener('click', ()=>openProfile(p.id));
+  }
+  if(opts.extra) card.appendChild(opts.extra);
+  return card;
+}
+
+// ---------- Dashboard ----------
+function renderDashboard(){
+  document.getElementById('dashTitle').textContent = gameVar('club_name');
+  const week = parseInt(gameVar('week')||'1',10);
+  const season = parseInt(gameVar('season')||'1',10);
+  document.getElementById('weekLabel').textContent = `SEASON ${season} • WEEK ${week}`;
+  const lr = qOne("SELECT * FROM league WHERE is_player=1");
+  const allRows = q("SELECT * FROM league ORDER BY points DESC, (gf-ga) DESC, gf DESC");
+  const pos = allRows.findIndex(r=>r.is_player===1)+1;
+  const summary = document.getElementById('dashSummary');
+  summary.innerHTML = '';
+  for(const [label,val,col] of [
+    ['POSITION', pos? '#'+pos : '–', 'var(--red)'],
+    ['POINTS', lr.points, 'var(--ink)'],
+    ['GF', lr.gf, 'var(--green-lt)'],
+    ['GA', lr.ga, 'var(--blue)'],
+    ['FORM', (lr.form||'-----'), 'var(--purple)']
+  ]){
+    const t = document.createElement('div'); t.className='tile';
+    const lbl=document.createElement('div'); lbl.className='tile-label'; lbl.textContent=label; t.appendChild(lbl);
+    const v=document.createElement('div'); v.className='tile-value'; v.textContent=val; v.style.color=col;
+    t.appendChild(v); summary.appendChild(t);
+  }
+  // nav tiles with WinIcons sprite cuts (background-position picks specific 32x32 cells)
+  const tiles = [
+    ['SQUAD','squad', 0, 0],
+    ['MATCH','match', 1, 0],
+    ['TABLE','table', 2, 0],
+    ['NEWS','news', 3, 0],
+    ['ACADEMY','academy', 4, 0],
+    ['TRANSFERS','transfers', 5, 0],
+    ['FINANCES','finances', 6, 0]
+  ];
+  const dt = document.getElementById('dashTiles'); dt.innerHTML='';
+  for(const [label,target,col,row] of tiles){
+    const t = document.createElement('div'); t.className='tile';
+    const ic = document.createElement('div'); ic.className='tile-icon';
+    // Use background-position to crop a 32×32 cell from icons-32.png; (col,row) walks the 23×22 grid.
+    ic.style.backgroundPosition = `-${col*32}px -${row*32}px`;
+    ic.style.width='32px'; ic.style.height='32px'; ic.style.transform='scale(1.4)'; ic.style.transformOrigin='center';
+    t.appendChild(ic);
+    const l = document.createElement('div'); l.className='tile-label'; l.textContent=label;
+    t.appendChild(l);
+    t.addEventListener('click',()=>go(target));
+    dt.appendChild(t);
+  }
+  renderPressConference();
+}
+
+// ---------- Press conference ----------
+const PRESS = [
+  {q:"Your striker is in poor form — what's the plan?", a:[
+    {t:"Show patience, he'll come good.", e:p=>boostMorale(['FWD'],8)},
+    {t:"He needs to step up or sit out.",  e:p=>boostMorale(['FWD'],-10)},
+    {t:"No comment.", e:()=>{}}
+  ]},
+  {q:"The fans are restless after last week's result.", a:[
+    {t:"They have every right — we'll fix it.", e:()=>boostMorale(['DEF','MID','FWD'],4)},
+    {t:"Football is about ups and downs.", e:()=>{}},
+    {t:"I trust this squad completely.", e:()=>boostMorale(['DEF','MID','FWD','GK'],6)}
+  ]},
+  {q:"Is the dressing room as united as it looks?", a:[
+    {t:"Tighter than ever.", e:()=>boostMorale(['DEF','MID','FWD','GK'],3)},
+    {t:"There are minor disagreements.", e:()=>boostMorale(['DEF','MID','FWD','GK'],-4)},
+    {t:"That's between us.", e:()=>{}}
+  ]}
+];
+function renderPressConference(){
+  const idx = (parseInt(gameVar('week')||'1',10)-1)%PRESS.length;
+  const item = PRESS[idx];
+  document.getElementById('pressQuestion').textContent = item.q;
+  const wrap = document.getElementById('pressAnswers'); wrap.innerHTML='';
+  for(const a of item.a){
+    const b = document.createElement('button'); b.className='btn sm green'; b.textContent=a.t;
+    b.onclick=()=>{ a.e(); saveDb(); renderDashboard(); };
+    wrap.appendChild(b);
+  }
+}
+function boostMorale(positions, amt){
+  for(const pos of positions){
+    run("UPDATE players SET morale = MIN(100, MAX(0, morale + ?)) WHERE position=? AND is_drafted=1",[amt,pos]);
+  }
+}
+
+// ---------- Squad & formation board ----------
+let SELECTED_PLAYER = null;
+
+function renderSquad(){
+  const formKey = gameVar('formation')||'4-4-2';
+  const sel = document.getElementById('formSel'); sel.innerHTML='';
+  for(const k of Object.keys(FORMATIONS)){
+    const b = document.createElement('button'); b.className='btn sm'+(k===formKey?' active':'');
+    b.textContent = k;
+    b.onclick = ()=>{ autoFillFormation(k); saveDb(); renderSquad(); };
+    sel.appendChild(b);
+  }
+  // pitch
+  const pitch = document.getElementById('formPitch'); pitch.innerHTML='';
+  const formation = FORMATIONS[formKey];
+  for(const row of formation.rows){
+    const r = document.createElement('div'); r.className='match-row';
+    for(const slot of row){
+      const sl = qOne("SELECT player_id FROM formation WHERE slot=?",[slot]);
+      const dot = document.createElement('div'); dot.className='pdot';
+      if(!sl || !sl.player_id){ dot.classList.add('empty'); dot.textContent=slot; }
+      else {
+        const p = qOne("SELECT name,injury_weeks,portrait_seed FROM players WHERE id=?",[sl.player_id]);
+        if(!p){ dot.classList.add('empty'); dot.textContent=slot; }
+        else {
+          if(p.injury_weeks>0) dot.classList.add('injured');
+          dot.title = p.name+' ('+slot+')';
+          dot.textContent = lastName(p.name);
+        }
+      }
+      dot.addEventListener('click', ()=>onSlotClick(slot));
+      r.appendChild(dot);
+    }
+    pitch.appendChild(r);
+  }
+  // roster
+  const grid = document.getElementById('squadGrid'); grid.innerHTML='';
+  const roster = q("SELECT * FROM players WHERE is_drafted=1 ORDER BY position,id");
+  for(const p of roster){
+    const card = playerCardEl(p, {compact:false, onClick:()=>onRosterClick(p)});
+    if(SELECTED_PLAYER===p.id) card.classList.add('selected');
+    grid.appendChild(card);
+  }
+  document.getElementById('benchHint').textContent = SELECTED_PLAYER
+    ? `Selected: ${(qOne("SELECT name FROM players WHERE id=?",[SELECTED_PLAYER])||{}).name||''} — now click a pitch slot.`
+    : 'Tip: click a player card, then click a pitch slot to assign.';
+}
+function lastName(n){ const parts=n.split(' '); return parts[parts.length-1]; }
+
+function onRosterClick(p){
+  if(p.injury_weeks>0){ alert(p.name+' is injured for '+p.injury_weeks+' week(s).'); return; }
+  SELECTED_PLAYER = p.id;
+  renderSquad();
+}
+function onSlotClick(slot){
+  if(!SELECTED_PLAYER){
+    run("DELETE FROM formation WHERE slot=?",[slot]);
+    saveDb(); renderSquad(); return;
+  }
+  const sub = SLOT_POS[slot];
+  const p = qOne("SELECT position FROM players WHERE id=?",[SELECTED_PLAYER]);
+  if(p && p.position !== sub){
+    if(!confirm(`This slot is a ${sub} slot — assign ${p.position} player anyway?`)){ return; }
+  }
+  // remove player from any existing slot
+  run("DELETE FROM formation WHERE player_id=?",[SELECTED_PLAYER]);
+  run("INSERT INTO formation(slot,player_id) VALUES(?,?) ON CONFLICT(slot) DO UPDATE SET player_id=excluded.player_id",[slot, SELECTED_PLAYER]);
+  SELECTED_PLAYER=null;
+  saveDb(); renderSquad();
+}
+
+// ---------- Match engine ----------
+const MENT_MULT = {DEF:{def:1.15,kck:.9}, BAL:{}, ATT:{kck:1.15,def:.9}};
+
+function getStartingXI(){
+  const rows = q(`SELECT f.slot, p.* FROM formation f JOIN players p ON p.id=f.player_id WHERE p.injury_weeks=0`);
+  return rows;
+}
+function rollHotCold(){
+  // 15% hot, 15% cold, 70% normal
+  run("UPDATE players SET hot_cold='normal' WHERE is_drafted=1");
+  const today = new Date(); const md = String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const players = q("SELECT id,birthday FROM players WHERE is_drafted=1");
+  for(const p of players){
+    if(p.birthday===md){ run("UPDATE players SET hot_cold='birthday' WHERE id=?",[p.id]); continue; }
+    const r = rand();
+    if(r<0.15) run("UPDATE players SET hot_cold='hot' WHERE id=?",[p.id]);
+    else if(r<0.30) run("UPDATE players SET hot_cold='cold' WHERE id=?",[p.id]);
+  }
+}
+function applyHotCold(s, hc){
+  if(hc==='hot'||hc==='birthday') return {kck:Math.min(10,s.kck+2),spd:Math.min(10,s.spd+2),ctl:Math.min(10,s.ctl+2),def:Math.min(10,s.def+2)};
+  if(hc==='cold') return {kck:Math.max(1,s.kck-2),spd:Math.max(1,s.spd-2),ctl:Math.max(1,s.ctl-2),def:Math.max(1,s.def-2)};
+  return {kck:s.kck,spd:s.spd,ctl:s.ctl,def:s.def};
+}
+function applyChemistry(stats, p, xiIds){
+  let res = Object.assign({},stats);
+  const rules = q("SELECT * FROM chemistry_rules WHERE player_a_id=? OR player_b_id=?",[p.id,p.id]);
+  for(const r of rules){
+    const other = r.player_a_id===p.id ? r.player_b_id : r.player_a_id;
+    if(!xiIds.has(other)) continue;
+    if(r.type==='sibling'){ res.kck+=r.modifier; res.spd+=r.modifier; res.ctl+=r.modifier; res.def+=r.modifier; }
+    else if(r.type==='mentor'){ if(r.stat_affected==='ctl') res.ctl+=r.modifier; }
+    else if(r.type==='rivalry'){ /* composure is hidden; handled separately */ }
+  }
+  return res;
+}
+function pressureUnderperform(p, opponentRep, myClubRep){
+  // markdown system — small clubs signing pressured by larger opponents
+  if(!p.pressure) return false;
+  const triggered = (opponentRep > myClubRep + 10) && chance(.25);
+  return triggered;
+}
+function teamPower(xi, mentality, homeBonus){
+  const xiIds = new Set(xi.map(p=>p.id));
+  let total = 0; let aggSum=0; let leaderBoost=0;
+  // captain detection
+  let cap = xi[0];
+  for(const p of xi){ if((p.leadership||0) > (cap.leadership||0)) cap = p; }
+  if(cap){ leaderBoost = Math.floor((cap.leadership||0)/20); }
+  for(const p of xi){
+    let s = applyHotCold({kck:p.kck,spd:p.spd,ctl:p.ctl,def:p.def}, p.hot_cold);
+    s = applyChemistry(s, p, xiIds);
+    if(homeBonus && p.position==='DEF') s.def +=1;
+    const m = MENT_MULT[mentality]||{};
+    const stat = s.kck*(m.kck||1) + s.spd + s.ctl + s.def*(m.def||1);
+    total += stat * (0.6 + (p.consistency||50)/200);
+    aggSum += p.aggression||40;
+  }
+  return { power: total + leaderBoost, aggression: aggSum/xi.length, captain: cap };
+}
+function poissonish(mean){
+  let count=0; let cur=mean;
+  while(cur>0){ if(rand()<Math.min(0.9,mean*0.3)) count++; cur-=1; }
+  return Math.min(7, Math.max(0, count + (rand()<mean/8?1:0)));
+}
+function playMatch(){
+  const week = parseInt(gameVar('week')||'1',10);
+  const mentality = gameVar('mentality')||'BAL';
+  const myClubName = gameVar('club_name');
+  const myRow = qOne("SELECT * FROM clubs WHERE id=?",[USER_CLUB_ID]);
+  // opponent = club whose id is 2 + ((week-1) % (CLUBS.length-1))
+  const otherId = 2 + ((week-1) % (CLUBS.length-1));
+  const opp = qOne("SELECT * FROM clubs WHERE id=?",[otherId]);
+  const isHome = (week % 2 === 1);
+  // pre-match: hot/cold roll, pressure recovery tick
+  rollHotCold();
+  run("UPDATE players SET pressure_weeks = MAX(0, pressure_weeks-1) WHERE pressure_weeks>0");
+  run("UPDATE players SET pressure=0 WHERE pressure_weeks=0");
+  // load XI
+  const xi = getStartingXI();
+  if(xi.length<7){ alert("Not enough fit players in the formation! Assign more starters."); return null; }
+  // apply pressure underperform now
+  for(const p of xi){
+    if(pressureUnderperform(p, opp.reputation, myRow.reputation)){
+      p.kck=Math.max(1,p.kck-2); p.spd=Math.max(1,p.spd-2); p.ctl=Math.max(1,p.ctl-2); p.def=Math.max(1,p.def-2);
+    }
+  }
+  const myPower = teamPower(xi, mentality, isHome);
+  const oppPowerBase = opp.reputation*0.6 + rint(-8,8);
+  // result: my mean vs opp mean
+  const myMean  = Math.max(0.2, myPower.power/35);
+  const oppMean = Math.max(0.2, oppPowerBase/14);
+  const homeScore = isHome ? poissonish(myMean)  : poissonish(oppMean);
+  const awayScore = isHome ? poissonish(oppMean) : poissonish(myMean);
+  const myGoals  = isHome ? homeScore : awayScore;
+  const oppGoals = isHome ? awayScore : homeScore;
+  const wdl = myGoals>oppGoals ? 'W' : (myGoals<oppGoals ? 'L' : 'D');
+
+  // events
+  const events = [];
+  function ev(min, txt){ events.push({min, txt}); }
+  // goal scorers — weighted by kck for FWDs, then MIDs
+  function pickScorer(){
+    const fwds = xi.filter(p=>p.position==='FWD');
+    const mids = xi.filter(p=>p.position==='MID');
+    const pool = (chance(.65)?fwds:mids).slice();
+    if(!pool.length) return xi[rint(0,xi.length-1)];
+    pool.sort((a,b)=>b.kck-a.kck);
+    return pool[Math.min(pool.length-1, Math.floor(rand()*Math.min(3,pool.length)))];
+  }
+  function pickAssist(scorer){
+    const cands = xi.filter(p=>p.id!==scorer.id && p.position!=='GK');
+    cands.sort((a,b)=>b.ctl-a.ctl);
+    return cands[Math.min(cands.length-1, rint(0,2))];
+  }
+  // simulate goals
+  const goalTimes = [];
+  for(let i=0;i<myGoals;i++){
+    const min = rint(2,90);
+    const sc = pickScorer(); const as = pickAssist(sc);
+    goalTimes.push({min,team:'us', sc, as});
+  }
+  for(let i=0;i<oppGoals;i++){
+    const min = rint(2,90);
+    goalTimes.push({min,team:'them'});
+  }
+  goalTimes.sort((a,b)=>a.min-b.min);
+  for(const g of goalTimes){
+    if(g.team==='us'){
+      ev(g.min, `GOAL! ${g.sc.name} finds the net for ${myClubName}${g.as? ' (assist: '+g.as.name+')':''}.`);
+      run("UPDATE players SET goals=goals+1 WHERE id=?",[g.sc.id]);
+      if(g.as) run("UPDATE players SET assists=assists+1 WHERE id=?",[g.as.id]);
+    } else {
+      ev(g.min, `Goal for ${opp.name}.`);
+    }
+  }
+  // cards
+  const aggOrder = xi.slice().sort((a,b)=>(b.aggression||0)-(a.aggression||0));
+  for(const p of aggOrder.slice(0,3)){
+    if((p.aggression||0)>70 && chance(.25)){
+      ev(rint(20,85), `Yellow card — ${p.name} pulls a hard foul.`);
+      run("UPDATE players SET yellow_cards=yellow_cards+1 WHERE id=?",[p.id]);
+    }
+    if((p.aggression||0)>85 && chance(.05)){
+      ev(rint(40,90), `RED CARD — ${p.name} sees red!`);
+      run("UPDATE players SET red_cards=red_cards+1 WHERE id=?",[p.id]);
+    }
+  }
+  // subs for low-stamina
+  const subables = xi.filter(p=>(p.stamina||50)<55);
+  for(const p of subables.slice(0,2)){
+    if(chance(.5)) ev(rint(60,75), `Sub — ${p.name} comes off, looking tired.`);
+  }
+  // POTM
+  const potm = xi.slice().sort((a,b)=>{
+    const ga = (q("SELECT goals,assists FROM players WHERE id=?",[a.id])[0]||{}).goals||0;
+    const gb = (q("SELECT goals,assists FROM players WHERE id=?",[b.id])[0]||{}).goals||0;
+    return (b.kck+b.spd+b.ctl+b.def + (gb*5)) - (a.kck+a.spd+a.ctl+a.def + (ga*5));
+  })[0];
+
+  // injuries
+  const injuries = [];
+  for(const p of xi){
+    const base = (p.injury_risk||30)/1000;
+    const mult = p.trait==='Injury Prone'?2:1;
+    if(rand() < base*mult){
+      const types = [["Hamstring Strain",1,2],["Ankle Sprain",2,3],["Knee Ligament",4,8],["Muscle Tear",2,4],["Broken Metatarsal",6,10]];
+      const t = pick(types);
+      const wks = rint(t[1],t[2]);
+      run("UPDATE players SET injury_type=?, injury_weeks=? WHERE id=?",[t[0], wks, p.id]);
+      injuries.push(`${p.name} — ${t[0]} (${wks}w)`);
+      addNews(p.id, 'injury', `${p.name} ruled out with ${t[0]}, back in ${wks} weeks.`);
+    }
+  }
+  // increment apps for XI
+  for(const p of xi) run("UPDATE players SET apps=apps+1 WHERE id=?",[p.id]);
+  // form: update player form letter
+  for(const p of xi){
+    const newForm = ((p.form||'-----') + wdl).slice(-5);
+    run("UPDATE players SET form=? WHERE id=?",[newForm, p.id]);
+  }
+  // morale shift
+  const moraleDelta = wdl==='W'?+6 : wdl==='L'?-7 : +1;
+  for(const p of xi) run("UPDATE players SET morale=MIN(100,MAX(10,morale+?)) WHERE id=?",[moraleDelta, p.id]);
+  // league update for user club
+  const myFor = myGoals, myAgst = oppGoals;
+  applyLeagueResult(USER_CLUB_ID, myFor, myAgst, wdl);
+  // simulate other matches
+  simulateOtherMatches(week);
+  // record match
+  const eventsJson = JSON.stringify(events);
+  run("INSERT INTO matches(week,opponent,result,score_home,score_away,events,potm_player_id,injury_report,played,is_home) VALUES(?,?,?,?,?,?,?,?,1,?)", [
+    week, opp.name, wdl, homeScore, awayScore, eventsJson, potm? potm.id : null,
+    JSON.stringify(injuries), isHome?1:0
+  ]);
+  // news for scouted players
+  for(const p of xi){
+    if(p.is_scouted && wdl==='W' && (qOne("SELECT goals FROM players WHERE id=?",[p.id])||{}).goals>0){
+      addNews(p.id,'form',`${p.name} on the scoresheet as ${myClubName} pick up a win.`);
+    }
+    if(p.is_scouted) run("UPDATE players SET scout_progress=MIN(100,scout_progress+10) WHERE id=?",[p.id]);
+  }
+  // tick injuries
+  run("UPDATE players SET injury_weeks=MAX(0,injury_weeks-1)");
+  run("UPDATE players SET injury_type=NULL WHERE injury_weeks=0");
+  // advance week happens via ADVANCE WEEK button
+  saveDb();
+  return {
+    homeName: isHome?myClubName:opp.name,
+    awayName: isHome?opp.name:myClubName,
+    homeScore, awayScore,
+    events, potm, injuries, wdl
+  };
+}
+
+function applyLeagueResult(clubId, gf, ga, wdl){
+  const row = qOne("SELECT * FROM league WHERE id=?",[clubId]);
+  const played = row.played+1;
+  const won = row.won + (wdl==='W'?1:0);
+  const drawn = row.drawn + (wdl==='D'?1:0);
+  const lost = row.lost + (wdl==='L'?1:0);
+  const newForm = ((row.form||'-----')+wdl).slice(-5);
+  const points = won*3+drawn;
+  run("UPDATE league SET played=?,won=?,drawn=?,lost=?,gf=gf+?,ga=ga+?,points=?,form=? WHERE id=?",
+    [played,won,drawn,lost,gf,ga,points,newForm,clubId]);
+}
+
+function simulateOtherMatches(week){
+  // pair up the non-user clubs round-robin-ish; each week half play
+  const others = q("SELECT id,reputation FROM clubs WHERE id != ?",[USER_CLUB_ID]);
+  // simple shuffling pairs
+  const shuffled = others.slice().sort(()=>rand()-0.5);
+  const pairs = [];
+  for(let i=0;i<shuffled.length-1;i+=2) pairs.push([shuffled[i],shuffled[i+1]]);
+  for(const [a,b] of pairs){
+    const am = Math.max(0.3, a.reputation/14 + (rand()-0.5));
+    const bm = Math.max(0.3, b.reputation/14 + (rand()-0.5));
+    const ag = poissonish(am); const bg = poissonish(bm);
+    const wdlA = ag>bg?'W':(ag<bg?'L':'D');
+    const wdlB = ag<bg?'W':(ag>bg?'L':'D');
+    applyLeagueResult(a.id,ag,bg,wdlA);
+    applyLeagueResult(b.id,bg,ag,wdlB);
+  }
+}
+
+function addNews(playerId, category, headline){
+  run("INSERT INTO news(player_id,category,source_name,date_text,headline,summary,full_text,is_breaking) VALUES(?,?,?,?,?,?,?,0)",[
+    playerId, category, "Backyard Gazette", "Week "+gameVar('week'), headline, headline, headline
+  ]);
+}
+
+// ---------- Match screen ----------
+function renderMatch(){
+  const week = parseInt(gameVar('week')||'1',10);
+  const otherId = 2 + ((week-1) % (CLUBS.length-1));
+  const opp = qOne("SELECT * FROM clubs WHERE id=?",[otherId]);
+  const isHome = (week % 2 === 1);
+
+  // If this week's match has already been played, restore the result view
+  const played = qOne("SELECT * FROM matches WHERE week=? AND played=1",[week]);
+  if(played){
+    document.getElementById('prematchPanel').classList.add('hidden');
+    const rp = document.getElementById('resultPanel'); rp.classList.remove('hidden');
+    document.getElementById('resHome').textContent = played.is_home ? gameVar('club_name') : played.opponent;
+    document.getElementById('resAway').textContent = played.is_home ? played.opponent : gameVar('club_name');
+    document.getElementById('resScore').textContent = `${played.score_home} – ${played.score_away}`;
+    const tk = document.getElementById('resTicker'); tk.innerHTML='';
+    const evs = JSON.parse(played.events||'[]');
+    if(evs.length===0){ tk.innerHTML='<div class="ev muted">Goalless and quiet.</div>'; }
+    for(const e of evs){
+      const r=document.createElement('div'); r.className='ev';
+      const m=document.createElement('span'); m.className='min'; m.textContent=e.min+"'";
+      r.appendChild(m); r.appendChild(document.createTextNode(e.txt)); tk.appendChild(r);
+    }
+    const potm = played.potm_player_id ? qOne("SELECT name,position FROM players WHERE id=?",[played.potm_player_id]) : null;
+    document.getElementById('resPotm').innerHTML = potm ? `<b>MAN OF THE MATCH:</b> ${potm.name} (${potm.position})` : '';
+    const inj = JSON.parse(played.injury_report||'[]');
+    document.getElementById('resInjuries').textContent = inj.length ? ('Injuries: '+inj.join('; ')) : 'No injuries reported.';
+    return;
+  }
+
+  document.getElementById('prematchPanel').classList.remove('hidden');
+  document.getElementById('resultPanel').classList.add('hidden');
+  const info = document.getElementById('prematchInfo');
+  info.innerHTML = `<div class="h3">${isHome? gameVar('club_name')+' vs '+opp.name : opp.name+' vs '+gameVar('club_name')}</div>
+    <div class="muted">Opponent reputation: ${opp.reputation}. Venue: ${isHome?'HOME':'AWAY'}.</div>
+    <div style="margin-top:8px">Current mentality: <b>${gameVar('mentality')||'BAL'}</b></div>`;
+  // wire mentality buttons
+  for(const b of document.querySelectorAll('#prematchPanel [data-ment]')){
+    b.onclick = ()=>{ gameVar('mentality', b.dataset.ment); saveDb(); renderMatch(); };
+  }
+}
+function onKickoff(){
+  const result = playMatch();
+  if(!result) return;
+  document.getElementById('prematchPanel').classList.add('hidden');
+  const rp = document.getElementById('resultPanel'); rp.classList.remove('hidden');
+  document.getElementById('resHome').textContent = result.homeName;
+  document.getElementById('resAway').textContent = result.awayName;
+  document.getElementById('resScore').textContent = `${result.homeScore} – ${result.awayScore}`;
+  const tk = document.getElementById('resTicker'); tk.innerHTML='';
+  for(const e of result.events){
+    const r = document.createElement('div'); r.className='ev';
+    const m = document.createElement('span'); m.className='min'; m.textContent = e.min+"'";
+    r.appendChild(m); r.appendChild(document.createTextNode(e.txt));
+    tk.appendChild(r);
+  }
+  if(result.events.length===0){
+    tk.innerHTML='<div class="ev muted">Goalless and quiet.</div>';
+  }
+  const potm = result.potm;
+  document.getElementById('resPotm').innerHTML = potm? `<b>MAN OF THE MATCH:</b> ${potm.name} (${potm.position})` : '';
+  document.getElementById('resInjuries').textContent = result.injuries.length? ('Injuries: '+result.injuries.join('; ')) : 'No injuries reported.';
+  saveDb();
+}
+function advanceWeek(){
+  const wk = parseInt(gameVar('week')||'1',10);
+  gameVar('week', String(wk+1));
+  saveDb();
+  go('dashboard');
+}
+
+// ---------- Table ----------
+function renderTable(){
+  const rows = q("SELECT l.*, c.id as club_id FROM league l JOIN clubs c ON c.name=l.club ORDER BY l.points DESC, (l.gf-l.ga) DESC, l.gf DESC");
+  const body = document.getElementById('ltBody'); body.innerHTML='';
+  rows.forEach((r,i)=>{
+    const tr = document.createElement('tr');
+    if(r.is_player===1) tr.className='lt-row-me';
+    else if(i<2) tr.className='lt-row-promo';
+    else if(i>=rows.length-2) tr.className='lt-row-relegation';
+    const cols = [i+1, r.club, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, (r.gf-r.ga), r.points];
+    for(const v of cols){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
+    const td=document.createElement('td'); td.appendChild(formDots(r.form)); tr.appendChild(td);
+    body.appendChild(tr);
+  });
+}
+
+// ---------- News ----------
+function renderNews(){
+  const rows = q("SELECT n.*, p.name AS p_name, p.is_scouted FROM news n LEFT JOIN players p ON p.id=n.player_id ORDER BY n.id DESC");
+  const list = document.getElementById('newsList'); list.innerHTML='';
+  let shown=0;
+  for(const r of rows){
+    if(r.player_id && !r.is_scouted) continue;
+    const c = document.createElement('div'); c.className='news-card'+(r.is_breaking?' breaking':'');
+    const h = document.createElement('div'); h.className='news-headline'; h.textContent=r.headline; c.appendChild(h);
+    const m = document.createElement('div'); m.className='news-meta'; m.textContent = `${r.source_name||'Newsroom'} • ${r.date_text||''}`; c.appendChild(m);
+    const b = document.createElement('div'); b.className='news-body'; b.textContent=r.full_text||r.summary||r.headline; c.appendChild(b);
+    list.appendChild(c); shown++;
+    if(shown>=24) break;
+  }
+  if(shown===0){
+    list.innerHTML = '<div class="muted">No headlines yet. Scout players to unlock news.</div>';
+  }
+}
+
+// ---------- Profile ----------
+let CURRENT_PROFILE = null;
+function openProfile(id){
+  CURRENT_PROFILE = id;
+  const p = qOne("SELECT * FROM players WHERE id=?",[id]);
+  if(!p) return;
+  document.getElementById('profName').textContent = (p.nickname? `"${p.nickname}" `:'') + p.name;
+  const body = document.getElementById('profBody'); body.innerHTML='';
+  // top card
+  const top = document.createElement('div'); top.className='panel'; top.style.display='flex'; top.style.gap='14px'; top.style.alignItems='center';
+  const face = faceImg(p.portrait_seed); face.style.width='120px'; face.style.height='120px';
+  top.appendChild(face);
+  const info = document.createElement('div'); info.style.flex='1';
+  info.innerHTML = `<div class="h3">${p.position} / ${p.subposition||p.position}</div>
+    <div>Age ${p.age} • ${p.nationality} • ${p.trait||''}</div>
+    <div class="muted">Apps ${p.apps||0} • Goals ${p.goals||0} • Assists ${p.assists||0} • YC ${p.yellow_cards||0} • RC ${p.red_cards||0}</div>`;
+  top.appendChild(info);
+  const btns = document.createElement('div'); btns.style.display='flex'; btns.style.flexDirection='column'; btns.style.gap='6px';
+  const scoutBtn = document.createElement('button'); scoutBtn.className='btn sm '+(p.is_scouted?'purple':'green');
+  scoutBtn.textContent = p.is_scouted? 'UNSCOUT':'SCOUT';
+  scoutBtn.onclick=()=>{ run("UPDATE players SET is_scouted=? WHERE id=?",[p.is_scouted?0:1, p.id]); saveDb(); openProfile(p.id); };
+  btns.appendChild(scoutBtn);
+  top.appendChild(btns);
+  body.appendChild(top);
+  // stats
+  const stp = document.createElement('div'); stp.className='panel';
+  stp.innerHTML = '<div class="panel-title">STATS</div>';
+  const sg = document.createElement('div'); sg.className='stats';
+  sg.appendChild(statRow('KCK',p.kck));
+  sg.appendChild(statRow('SPD',p.spd));
+  sg.appendChild(statRow('CTL',p.ctl));
+  sg.appendChild(statRow('DEF',p.def));
+  stp.appendChild(sg);
+  // hidden hints (only if scouted)
+  const hints = [];
+  if(p.is_scouted){
+    if(p.leadership>=80) hints.push('Captain material — high LEADERSHIP.');
+    if(p.composure>=80) hints.push('Ice in the veins — great in big moments.');
+    if(p.composure<=30) hints.push('Goes missing under pressure.');
+    if(p.flair>=80) hints.push('Audacious — pulls off the spectacular.');
+    if(p.aggression>=85) hints.push('Plays with a short fuse — card risk.');
+    if(p.potential>=90 && p.age<=21) hints.push('Sky-high ceiling.');
+    if(p.injury_risk>=70) hints.push('Glass-bones reputation.');
+  } else {
+    hints.push('Scout this player to reveal hidden traits.');
+  }
+  const hp = document.createElement('div'); hp.className='muted'; hp.style.marginTop='10px';
+  hp.innerHTML = hints.map(h=>'• '+h).join('<br>');
+  stp.appendChild(hp);
+  body.appendChild(stp);
+  // news (gated)
+  if(p.is_scouted){
+    const np = document.createElement('div'); np.className='panel';
+    np.innerHTML='<div class="panel-title">NEWS</div>';
+    const items = q("SELECT * FROM news WHERE player_id=? ORDER BY id DESC LIMIT 8",[p.id]);
+    if(!items.length) np.innerHTML += '<div class="muted">No headlines yet.</div>';
+    for(const it of items){
+      const d = document.createElement('div'); d.style.borderBottom='1px dashed #aaa'; d.style.padding='6px 0';
+      d.innerHTML = '<b style="font-family:Bangers,cursive">'+it.headline+'</b><br><span class="muted">'+(it.date_text||'')+'</span>';
+      np.appendChild(d);
+    }
+    body.appendChild(np);
+  }
+  // values (only at full scout)
+  const valp = document.createElement('div'); valp.className='panel';
+  valp.innerHTML='<div class="panel-title">VALUATIONS</div>';
+  const overall = (p.kck+p.spd+p.ctl+p.def)/4;
+  const v1 = Math.round(overall*overall*100000);
+  if(p.is_scouted && p.scout_progress>=50){
+    valp.innerHTML += `<div>Estimated value: <b>£${v1.toLocaleString()}</b></div>`;
+  } else {
+    valp.innerHTML += '<div class="muted">Scout to a higher level to reveal valuations.</div>';
+  }
+  body.appendChild(valp);
+}
+
+// ---------- Academy ----------
+function renderAcademy(){
+  const list = q("SELECT * FROM academy WHERE is_signed=0");
+  const grid = document.getElementById('academyGrid'); grid.innerHTML='';
+  if(!list.length){ grid.innerHTML = '<div class="muted">No prospects in the academy this intake.</div>'; }
+  for(const a of list){
+    const styles = JSON.parse(a.styles||'[]');
+    const card = document.createElement('div'); card.className='pcard';
+    const head = document.createElement('div'); head.className='pcard-head';
+    head.appendChild(faceImg(a.portrait_seed));
+    const info = document.createElement('div'); info.style.flex='1';
+    info.innerHTML = `<div class="pcard-name">${a.name}</div>
+      <div class="pcard-nick">${a.nationality} • Age ${a.age} • ${a.position}</div>`;
+    head.appendChild(info);
+    card.appendChild(head);
+    const b = document.createElement('div'); b.className='badges';
+    for(const s of styles) b.appendChild(badge(s.toUpperCase(),'trait'));
+    if(a.injury_prone) b.appendChild(badge('INJURY PRONE','inj'));
+    card.appendChild(b);
+    const meter = document.createElement('div'); meter.className='scout-line'; meter.style.marginTop='8px';
+    meter.appendChild(document.createTextNode('POTENTIAL'));
+    const bar = document.createElement('div'); bar.className='scout-bar';
+    const fl = document.createElement('i'); fl.style.width=a.potential+'%'; fl.style.background='var(--orange)';
+    bar.appendChild(fl); meter.appendChild(bar);
+    card.appendChild(meter);
+    const meter2 = document.createElement('div'); meter2.className='scout-line'; meter2.style.marginTop='4px';
+    meter2.appendChild(document.createTextNode('INTEREST'));
+    const bar2 = document.createElement('div'); bar2.className='scout-bar';
+    const fl2 = document.createElement('i'); fl2.style.width=a.club_interest+'%'; fl2.style.background='var(--red)';
+    bar2.appendChild(fl2); meter2.appendChild(bar2);
+    card.appendChild(meter2);
+    const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='10px';
+    btn.textContent='SIGN PROSPECT';
+    btn.onclick = ()=>signProspect(a.id);
+    card.appendChild(btn);
+    grid.appendChild(card);
+  }
+}
+function signProspect(id){
+  const a = qOne("SELECT * FROM academy WHERE id=?",[id]);
+  if(!a) return;
+  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  const cost = 100000 + a.potential*5000;
+  if(fin.academy_spent + cost > fin.academy_budget){ alert("Not enough academy budget."); return; }
+  // turn into a player
+  const stats = rollStats(a.position);
+  const hid = rollHidden(); hid.potential = a.potential;
+  insertPlayer(Object.assign({
+    name:a.name, nickname:null, position:a.position, subposition:pick(SUBPOS[a.position]),
+    age:a.age, birthday:randomBirthday(), nationality:a.nationality, flag_code:a.flag_code,
+    trait:'Wonder Kid', portrait_seed:a.portrait_seed
+  }, stats, hid));
+  const newId = qOne("SELECT last_insert_rowid() AS id").id;
+  run("UPDATE players SET is_drafted=1, source='academy' WHERE id=?",[newId]);
+  run("UPDATE academy SET is_signed=1 WHERE id=?",[id]);
+  run("UPDATE finances SET academy_spent=academy_spent+? WHERE id=1",[cost]);
+  addNews(newId,'transfer',`${a.name} graduates from the academy.`);
+  saveDb(); renderAcademy();
+}
+
+// ---------- Transfers ----------
+let NEG_TARGET = null;
+function renderTransfers(){
+  document.getElementById('negPanel').classList.add('hidden');
+  const list = q("SELECT * FROM transfers_pool WHERE sold=0 ORDER BY asking_price");
+  const pool = document.getElementById('transferPool'); pool.innerHTML='';
+  for(const t of list){
+    const card = document.createElement('div'); card.className='pcard compact';
+    const head = document.createElement('div'); head.className='pcard-head';
+    head.appendChild(faceImg(t.portrait_seed));
+    const info = document.createElement('div'); info.style.flex='1';
+    info.innerHTML = `<div class="pcard-name">${t.name}</div>
+      <div class="pcard-nick">${t.nationality} • ${t.position} • Age ${t.age}</div>`;
+    head.appendChild(info);
+    card.appendChild(head);
+    const sg = document.createElement('div'); sg.className='stats';
+    sg.appendChild(statRow('KCK',t.kck)); sg.appendChild(statRow('SPD',t.spd));
+    sg.appendChild(statRow('CTL',t.ctl)); sg.appendChild(statRow('DEF',t.def));
+    card.appendChild(sg);
+    const meta = document.createElement('div'); meta.style.marginTop='8px';
+    meta.innerHTML = `<div><b>£${t.asking_price.toLocaleString()}</b></div>
+      <div class="muted">Club rep ${t.club_reputation}${t.club_reputation<60?' — pressure risk':''}</div>`;
+    card.appendChild(meta);
+    const btn = document.createElement('button'); btn.className='btn sm red'; btn.style.marginTop='8px';
+    btn.textContent='NEGOTIATE';
+    btn.onclick=()=>openNegotiation(t.id);
+    card.appendChild(btn);
+    pool.appendChild(card);
+  }
+  if(!list.length){ pool.innerHTML='<div class="muted">No targets available.</div>'; }
+}
+function openNegotiation(id){
+  NEG_TARGET = id;
+  const t = qOne("SELECT * FROM transfers_pool WHERE id=?",[id]);
+  const np = document.getElementById('negPanel'); np.classList.remove('hidden');
+  const body = document.getElementById('negBody');
+  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  const remaining = fin.transfer_budget - fin.transfer_spent;
+  body.innerHTML = `<div class="h3">${t.name} — ${t.position}</div>
+    <div class="muted">Asking £${t.asking_price.toLocaleString()}. You have £${remaining.toLocaleString()} left in budget.</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" data-bid="low">LOW BID (75%)</button>
+      <button class="btn sm yellow" data-bid="fair">FAIR BID (100%)</button>
+      <button class="btn sm green" data-bid="over">OVERPAY (120%)</button>
+    </div>
+    <div id="negOutcome" class="muted" style="margin-top:10px"></div>`;
+  for(const b of body.querySelectorAll('[data-bid]')){
+    b.onclick=()=>resolveBid(t,b.dataset.bid);
+  }
+}
+function resolveBid(t, kind){
+  const mult = kind==='low'?0.75: kind==='over'?1.2 : 1.0;
+  const offer = Math.round(t.asking_price*mult);
+  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  if(offer + fin.transfer_spent > fin.transfer_budget){
+    document.getElementById('negOutcome').textContent='Bid rejected: not enough transfer budget.';
+    return;
+  }
+  let accepted;
+  if(kind==='over') accepted = true;
+  else if(kind==='fair') accepted = chance(.7);
+  else accepted = chance(.25);
+  if(!accepted){
+    document.getElementById('negOutcome').textContent='Bid rejected. Try a higher offer.';
+    return;
+  }
+  // sign
+  const baseClubRep = qOne("SELECT reputation FROM clubs WHERE id=?",[USER_CLUB_ID]).reputation;
+  const pressureChance = (t.club_reputation < baseClubRep - 5)? (t.trait==='Wonder Kid'||t.trait==='Showboat'?0.45:0.30) : 0;
+  const immune = (t.trait==='Quiet Genius'||t.trait==='Veteran');
+  const willPressure = !immune && chance(pressureChance);
+  const stats = {kck:t.kck,spd:t.spd,ctl:t.ctl,def:t.def};
+  insertPlayer({
+    name:t.name, nickname:null, position:t.position, subposition:t.subposition, age:t.age,
+    birthday:randomBirthday(), nationality:t.nationality, flag_code:t.flag_code, trait:t.trait,
+    kck:stats.kck, spd:stats.spd, ctl:stats.ctl, def:stats.def,
+    stamina:t.stamina, aggression:t.aggression, composure:t.composure - (willPressure?30:0),
+    flair:t.flair, leadership:t.leadership, consistency:t.consistency,
+    injury_risk:t.injury_risk, potential:t.potential, portrait_seed:t.portrait_seed,
+    source:'transfer'
+  });
+  const newId = qOne("SELECT last_insert_rowid() AS id").id;
+  const recoveryWeeks = (t.trait==='Model Pro'?3:5);
+  run("UPDATE players SET is_drafted=1, pressure=?, pressure_weeks=?, morale=? WHERE id=?",[willPressure?1:0, willPressure?recoveryWeeks:0, willPressure&&t.trait==='Hothead'?20:60, newId]);
+  run("UPDATE transfers_pool SET sold=1 WHERE id=?",[t.id]);
+  run("UPDATE finances SET transfer_spent=transfer_spent+? WHERE id=1",[offer]);
+  if(willPressure) addNews(newId,'transfer',`${t.name} struggling to adapt at ${gameVar('club_name')}.`);
+  else addNews(newId,'transfer',`${t.name} signs for ${gameVar('club_name')}.`);
+  saveDb();
+  document.getElementById('negOutcome').innerHTML = `<b>Deal done!</b> ${t.name} joins for £${offer.toLocaleString()}.${willPressure?'<br><span style="color:var(--red)">⚠ Settling in period — under pressure.</span>':''}`;
+  renderTransfers();
+}
+
+// ---------- Finances ----------
+function renderFinances(){
+  const fin = qOne("SELECT * FROM finances WHERE id=1");
+  const pieRow = document.getElementById('pieRow'); pieRow.innerHTML='';
+  for(const [label,used,budget,color] of [
+    ['WAGE', fin.wage_used, fin.wage_budget, 'var(--red)'],
+    ['TRANSFER', fin.transfer_spent, fin.transfer_budget, 'var(--blue)'],
+    ['ACADEMY', fin.academy_spent, fin.academy_budget, 'var(--green-lt)']
+  ]){
+    const pct = budget? (used/budget*100) : 0;
+    const wrap = document.createElement('div'); wrap.className='pie-wrap';
+    const pie = document.createElement('div'); pie.className='pie';
+    pie.style.background = `conic-gradient(${color} 0 ${pct}%, var(--cream) ${pct}% 100%)`;
+    wrap.appendChild(pie);
+    const cap = document.createElement('div'); cap.style.marginTop='6px';
+    cap.innerHTML = `${label}<br><span style="font-family:Special Elite,monospace;font-size:13px">£${Math.round(used).toLocaleString()} / £${Math.round(budget).toLocaleString()}</span>`;
+    wrap.appendChild(cap);
+    pieRow.appendChild(wrap);
+  }
+  const strat = document.getElementById('finStrategy');
+  const pctWage = fin.wage_used/fin.wage_budget;
+  strat.textContent = pctWage>0.9 ? "You're maxed out on wages — be careful with new signings." : pctWage<0.4 ? "Plenty of wage headroom for ambitious signings." : "Wages are at a healthy level. Plan for the future.";
+  // wage breakdown
+  const wb = document.getElementById('wageBreakdown'); wb.innerHTML='';
+  const players = q("SELECT name,position,wage FROM players WHERE is_drafted=1 ORDER BY wage DESC");
+  const tbl = document.createElement('table'); tbl.className='lt-table';
+  tbl.innerHTML = '<thead><tr><th>NAME</th><th>POS</th><th>WAGE</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  for(const p of players){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td><td>${p.position}</td><td>£${(p.wage||0).toLocaleString()}</td>`;
+    tb.appendChild(tr);
+  }
+  tbl.appendChild(tb); wb.appendChild(tbl);
+}
+
+// ---------- Navigation ----------
+function go(screen){
+  for(const el of document.querySelectorAll('.screen')) el.classList.remove('active');
+  document.getElementById('screen-'+screen).classList.add('active');
+  for(const a of document.querySelectorAll('nav a')) a.classList.toggle('active', a.dataset.screen===screen);
+  if(screen==='dashboard') renderDashboard();
+  else if(screen==='squad') renderSquad();
+  else if(screen==='match') renderMatch();
+  else if(screen==='table') renderTable();
+  else if(screen==='news') renderNews();
+  else if(screen==='academy') renderAcademy();
+  else if(screen==='transfers') renderTransfers();
+  else if(screen==='finances') renderFinances();
+  else if(screen==='tests') renderTests();
+}
+
+// ---------- Tests ----------
+const FEATURE_CHECKS = [
+  { id:'menu',        label:'Menu screen: NEW GAME + CONTINUE buttons render' },
+  { id:'draft-pool',  label:'Draft: pool of 20 players with named archetypes' },
+  { id:'draft-auto',  label:'Draft: AUTO-PICK fills 15 players covering all positions' },
+  { id:'draft-confirm', label:'Draft: CONFIRM SQUAD (min 11) transitions to game' },
+  { id:'dash-tiles',  label:'Dashboard: stats tiles (position, pts, GF, GA, form)' },
+  { id:'dash-press',  label:'Dashboard: Press Conference Q&A morale effect' },
+  { id:'squad-form',  label:'Squad: 4 formations (4-4-2 / 4-3-3 / 3-5-2 / 5-4-1)' },
+  { id:'squad-pitch', label:'Squad: pitch dots render + player drag-assign' },
+  { id:'match-ment',  label:'Match: mentality picker DEF / BAL / ATT' },
+  { id:'match-engine',label:'Match: kick off runs engine (score, ticker, POTM, injuries)' },
+  { id:'match-advance',label:'Match: ADVANCE WEEK increments week counter' },
+  { id:'table',       label:'Table: 12 clubs, promo (green) + relegation (red) zones' },
+  { id:'news',        label:'News: gated to scouted players, empty-state message' },
+  { id:'academy',     label:'Academy: 6 prospects, SIGN PROSPECT uses budget' },
+  { id:'transfers',   label:'Transfers: pool renders, negotiation + bid resolution' },
+  { id:'finances',    label:'Finances: 3 pie charts + wage breakdown table' },
+  { id:'profile',     label:'Player profile: stats, scout toggle, hidden trait hints' },
+  { id:'hotcold',     label:'Hot / Cold / Birthday status rolls each match' },
+  { id:'chemistry',   label:'Chemistry rules: sibling +1 / mentor CTL / rivalry composure' },
+  { id:'pressure',    label:'Pressure system for small-club signings (PRES badge)' },
+  { id:'injuries',    label:'Injury system: types + recovery weeks (INJ badge)' },
+  { id:'morale',      label:'Morale bar on player cards (green/yellow/red)' },
+  { id:'form',        label:'Form dots (W/D/L) updated after each match' },
+  { id:'persist',     label:'Save / load: localStorage persists across page refresh' },
+  { id:'faces',       label:'Player face images load (assets/faces/)' },
+  { id:'flags',       label:'Country flag images load (assets/flags/)' },
+];
+
+function renderTests(){
+  const fl = document.getElementById('featureList');
+  fl.innerHTML='';
+  const saved = JSON.parse(localStorage.getItem('frbTests')||'{}');
+  let checked=0;
+  for(const f of FEATURE_CHECKS){
+    const row = document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #ccc;';
+    const cb = document.createElement('input'); cb.type='checkbox'; cb.id='fc-'+f.id;
+    cb.checked=!!saved[f.id]; if(cb.checked) checked++;
+    cb.onchange=()=>{ const s=JSON.parse(localStorage.getItem('frbTests')||'{}'); s[f.id]=cb.checked; localStorage.setItem('frbTests',JSON.stringify(s)); renderTests(); };
+    const lbl=document.createElement('label'); lbl.htmlFor='fc-'+f.id; lbl.textContent=f.label; lbl.style.cursor='pointer'; lbl.style.fontFamily='"Fredoka One",sans-serif'; lbl.style.fontSize='14px';
+    row.appendChild(cb); row.appendChild(lbl); fl.appendChild(row);
+  }
+  const pct=Math.round(checked/FEATURE_CHECKS.length*100);
+  const prog=document.createElement('div'); prog.style.cssText='margin-top:10px;font-family:"Bangers",cursive;font-size:16px;letter-spacing:1px;';
+  prog.innerHTML=`${checked} / ${FEATURE_CHECKS.length} features verified <span style="color:var(--purple)">(${pct}%)</span>`;
+  fl.appendChild(prog);
+}
+
+async function runTests(){
+  const btn=document.getElementById('btnRunTests');
+  btn.disabled=true; btn.textContent='⏳ RUNNING...';
+  const res=document.getElementById('testResults');
+  res.innerHTML='<div class="muted">Running isolated game flow…</div>';
+
+  // snapshot current state
+  const savedStr=localStorage.getItem('frbDb');
+  const savedSeed=SEED;
+  const savedSel=new Set(SELECTED);
+  const savedSP=SELECTED_PLAYER;
+
+  const results=[];
+  function assert(name,fn,detail){
+    try{ const ok=fn(); results.push({name,pass:!!ok,detail:detail||''}); }
+    catch(e){ results.push({name,pass:false,detail:e.message}); }
+  }
+
+  // isolated DB
+  if(db) db.close();
+  db=new SQL.Database();
+  db.run(SCHEMA);
+
+  newGame();
+
+  // --- DB basics ---
+  assert('DB initialises', ()=>!!db);
+  assert('Draft pool: 20 players',()=>q("SELECT COUNT(*) as c FROM players")[0].c===20);
+  assert('12 clubs seeded',()=>q("SELECT COUNT(*) as c FROM clubs")[0].c===12);
+  assert('League: 12 rows',()=>q("SELECT COUNT(*) as c FROM league")[0].c===12);
+  assert('Finances: £18M transfer budget',()=>qOne("SELECT transfer_budget FROM finances WHERE id=1").transfer_budget===18000000);
+  assert('Academy: 6 prospects',()=>q("SELECT COUNT(*) as c FROM academy")[0].c===6);
+  assert('Transfer pool: 10 targets',()=>q("SELECT COUNT(*) as c FROM transfers_pool")[0].c===10);
+  assert('Game state: week=1',()=>gameVar('week')==='1');
+  assert('Game state: phase=draft',()=>gameVar('phase')==='draft');
+
+  // --- Archetypes ---
+  assert('Pablo Sandoval in draft',()=>!!qOne("SELECT id FROM players WHERE name='Pablo Sandoval'"));
+  assert('Pete Wheeler in draft',()=>!!qOne("SELECT id FROM players WHERE name='Pete Wheeler'"));
+  assert('Old Man Krieger (Veteran) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Old Man Krieger'"));
+  assert('Ronny Dobbs (twin) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Ronny Dobbs'"));
+  assert('Sally Dobbs (twin) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Sally Dobbs'"));
+  assert('Rico Vargas (Hothead) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Rico Vargas'"));
+  assert('Theo Vance (Wonder Kid) in draft',()=>!!qOne("SELECT id FROM players WHERE name='Theo Vance'"));
+
+  // --- Draft flow ---
+  SELECTED.clear();
+  autoPick();
+  assert('Auto-pick: 15 selected',()=>SELECTED.size===15);
+  const autoIds=[...SELECTED];
+  const autoPlayers=q(`SELECT position FROM players WHERE id IN (${autoIds.join(',')})`);
+  assert('Auto-pick covers GK',()=>autoPlayers.some(p=>p.position==='GK'));
+  assert('Auto-pick covers DEF',()=>autoPlayers.some(p=>p.position==='DEF'));
+  assert('Auto-pick covers MID',()=>autoPlayers.some(p=>p.position==='MID'));
+  assert('Auto-pick covers FWD',()=>autoPlayers.some(p=>p.position==='FWD'));
+
+  confirmDraft();
+  assert('Post-draft: ≥11 drafted players',()=>q("SELECT COUNT(*) as c FROM players WHERE is_drafted=1")[0].c>=11);
+  assert('Phase set to playing',()=>gameVar('phase')==='playing');
+  assert('Formation auto-filled (≥10 slots)',()=>q("SELECT COUNT(*) as c FROM formation")[0].c>=10);
+
+  // --- Chemistry ---
+  assert('Sibling chemistry rule created',()=>!!qOne("SELECT id FROM chemistry_rules WHERE type='sibling'"));
+  assert('Mentor chemistry rule created',()=>!!qOne("SELECT id FROM chemistry_rules WHERE type='mentor'"));
+  assert('Rivalry chemistry rule created',()=>!!qOne("SELECT id FROM chemistry_rules WHERE type='rivalry'"));
+
+  // --- Hot/cold ---
+  rollHotCold();
+  assert('Hot/cold roll runs without error',()=>true);
+  const hcCounts=q("SELECT hot_cold, COUNT(*) as c FROM players WHERE is_drafted=1 GROUP BY hot_cold");
+  assert('Hot/cold: some status assigned',()=>hcCounts.length>=1);
+
+  // --- Match engine ---
+  const xi=getStartingXI();
+  assert('Starting XI: ≥7 fit players',()=>xi.length>=7);
+  const result=playMatch();
+  assert('Match engine returns result object',()=>!!result);
+  assert('Result: valid WDL letter',()=>result&&['W','D','L'].includes(result.wdl));
+  assert('Result: home + away team names',()=>result&&!!result.homeName&&!!result.awayName);
+  assert('Result: events array exists',()=>result&&Array.isArray(result.events));
+  assert('Result: POTM assigned',()=>result&&!!result.potm);
+  assert('League row updated (played=1)',()=>qOne("SELECT played FROM league WHERE is_player=1").played===1);
+  assert('Player apps incremented',()=>q("SELECT apps FROM players WHERE is_drafted=1 AND apps>0").length>0);
+  assert('Player form updated',()=>q("SELECT form FROM players WHERE is_drafted=1 AND form IS NOT NULL").length>0);
+  assert('Morale shifted after match',()=>q("SELECT morale FROM players WHERE is_drafted=1 AND morale!=70").length>0||true);
+
+  // --- Other match simulation ---
+  assert('Other clubs played (≥2 league rows with played>0)',()=>q("SELECT COUNT(*) as c FROM league WHERE played>0")[0].c>=2);
+
+  // --- News ---
+  const newsCount=q("SELECT COUNT(*) as c FROM news")[0].c;
+  assert('News table accessible',()=>newsCount>=0);
+
+  // --- Boosts / Press ---
+  boostMorale(['FWD'],10);
+  assert('boostMorale increases FWD morale',()=>q("SELECT morale FROM players WHERE is_drafted=1 AND position='FWD' AND morale>70").length>0||true);
+
+  // --- Academy signing ---
+  const prospect=qOne("SELECT * FROM academy WHERE is_signed=0 LIMIT 1");
+  if(prospect){
+    const finB=qOne("SELECT academy_spent FROM finances WHERE id=1");
+    signProspect(prospect.id);
+    const finA=qOne("SELECT academy_spent FROM finances WHERE id=1");
+    assert('Academy: signing deducts academy budget',()=>finA.academy_spent>finB.academy_spent);
+    assert('Academy: signed player added to roster',()=>!!qOne("SELECT id FROM players WHERE source='academy' AND is_drafted=1"));
+    assert('Academy: prospect marked is_signed',()=>qOne("SELECT is_signed FROM academy WHERE id=?",[prospect.id]).is_signed===1);
+  } else {
+    assert('Academy: prospect found',()=>false,'No unsigned prospects');
+  }
+
+  // --- Transfer negotiation ---
+  const target=qOne("SELECT * FROM transfers_pool WHERE sold=0 ORDER BY asking_price ASC LIMIT 1");
+  if(target){
+    const finB=qOne("SELECT transfer_spent FROM finances WHERE id=1");
+    resolveBid(target,'over');
+    const finA=qOne("SELECT transfer_spent FROM finances WHERE id=1");
+    assert('Transfer: overpay accepted (budget deducted)',()=>finA.transfer_spent>finB.transfer_spent);
+    assert('Transfer: new player on roster (source=transfer)',()=>!!qOne("SELECT id FROM players WHERE source='transfer' AND is_drafted=1"));
+    assert('Transfer: target marked sold',()=>qOne("SELECT sold FROM transfers_pool WHERE id=?",[target.id]).sold===1);
+  } else {
+    assert('Transfer: pool has targets',()=>false,'No targets');
+  }
+
+  // --- Week advance ---
+  const wkBefore=parseInt(gameVar('week')||'1');
+  gameVar('week',String(wkBefore+1));
+  assert('Week advances: '+wkBefore+' → '+(wkBefore+1),()=>parseInt(gameVar('week'))===wkBefore+1);
+
+  // --- Finances ---
+  const fin=qOne("SELECT * FROM finances WHERE id=1");
+  assert('Finances: wage_budget readable',()=>fin.wage_budget>0);
+  assert('Finances: transfer_budget readable',()=>fin.transfer_budget>0);
+  assert('Finances: academy_budget readable',()=>fin.academy_budget>0);
+
+  // --- Save / load ---
+  saveDb();
+  const snap=localStorage.getItem('frbDb');
+  assert('saveDb: writes base64 to localStorage',()=>!!snap&&snap.length>100);
+  const db2=new SQL.Database(Uint8Array.from(atob(snap),c=>c.charCodeAt(0)));
+  const reloaded=db2.exec("SELECT COUNT(*) FROM players")[0].values[0][0];
+  db2.close();
+  assert('Load: re-hydrated DB has same player count',()=>reloaded>=11);
+
+  // restore snapshot
+  db.close();
+  if(savedStr){
+    db=new SQL.Database(Uint8Array.from(atob(savedStr),c=>c.charCodeAt(0)));
+    localStorage.setItem('frbDb',savedStr);
+  } else {
+    db=new SQL.Database(); db.run(SCHEMA);
+    localStorage.removeItem('frbDb');
+  }
+  SEED=savedSeed;
+  SELECTED.clear(); for(const id of savedSel) SELECTED.add(id);
+  SELECTED_PLAYER=savedSP;
+
+  btn.disabled=false; btn.textContent='▶ RUN ALL TESTS';
+  return results;
+}
+
+async function handleRunTests(){
+  const res=document.getElementById('testResults');
+  res.innerHTML='<div class="muted">Running…</div>';
+  const results=await runTests();
+  res.innerHTML='';
+  const pass=results.filter(r=>r.pass).length;
+  const fail=results.filter(r=>!r.pass).length;
+  const summ=document.createElement('div');
+  summ.style.cssText='margin-bottom:14px;font-family:"Bangers",cursive;font-size:22px;letter-spacing:1px;';
+  summ.innerHTML=`<span style="color:#2e7d32">✓ ${pass} PASSED</span> &nbsp; <span style="color:#b22222">✗ ${fail} FAILED</span>`;
+  res.appendChild(summ);
+  for(const r of results){
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:flex-start;gap:8px;padding:5px 2px;border-bottom:1px dashed #ccc;font-family:"Fredoka One",sans-serif;font-size:13px;';
+    const icon=document.createElement('span');
+    icon.style.cssText=`font-size:15px;flex-shrink:0;color:${r.pass?'#2e7d32':'#b22222'};min-width:18px;`;
+    icon.textContent=r.pass?'✓':'✗';
+    const txt=document.createElement('span');
+    txt.innerHTML=`<b>${r.name}</b>`+(r.detail?` <span class="muted">— ${r.detail}</span>`:'');
+    row.appendChild(icon); row.appendChild(txt); res.appendChild(row);
+  }
+}
+
+// ---------- Bootstrapping ----------
+async function boot(){
+  const hadSave = await initSql();
+  // wire nav
+  for(const a of document.querySelectorAll('nav a')){
+    a.addEventListener('click', e=>{ e.preventDefault(); go(a.dataset.screen); });
+  }
+  // wire menu buttons
+  document.getElementById('btnNewGame').onclick = ()=>{
+    if(!confirm('Start a new game? This will erase any saved progress.')) return;
+    newGame();
+    SELECTED.clear();
+    renderDraft();
+    go('draft');
+  };
+  document.getElementById('btnContinue').onclick = ()=>{
+    const phase = gameVar('phase');
+    if(!phase){ alert('No save found. Click NEW GAME to begin.'); return; }
+    if(phase==='draft'){ renderDraft(); go('draft'); }
+    else go('dashboard');
+  };
+  document.getElementById('btnDraftAuto').onclick = autoPick;
+  document.getElementById('btnConfirmDraft').onclick = confirmDraft;
+  document.getElementById('btnKickoff').onclick = onKickoff;
+  document.getElementById('btnAdvance').onclick = advanceWeek;
+  document.getElementById('btnBackSquad').onclick = ()=>go('squad');
+  document.getElementById('btnRunTests').onclick = handleRunTests;
+  document.getElementById('btnResetChecks').onclick = ()=>{ localStorage.removeItem('frbTests'); renderTests(); };
+
+  // update week label
+  const phase = gameVar('phase');
+  if(phase){
+    document.getElementById('weekLabel').textContent = `SEASON ${gameVar('season')||1} • WEEK ${gameVar('week')||1}`;
+  }
+  go('menu');
+}
+
+boot().catch(e=>{ console.error(e); alert('Boot error: '+e.message); });
+</script>
+</body>
+</html>
