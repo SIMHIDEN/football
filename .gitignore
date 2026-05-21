@@ -1,0 +1,10 @@
+# Zip archives — not part of the game
+*.zip
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
